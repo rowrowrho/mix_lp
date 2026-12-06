@@ -1,509 +1,644 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>声のアナライザー</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リアルタイム音声アナライザー｜RHO MIX</title>
+<meta name="description" content="マイクに入った音を、その場で「見える化」する無料ツール。録音レベル・音割れ・背景ノイズ・周波数のバランス・音程を、声を出しながらリアルタイムで確認できます。">
+<meta property="og:title" content="リアルタイム音声アナライザー｜RHO MIX">
+<meta property="og:description" content="声を出すと、その場で音が見える。録音レベル・音割れ・ノイズ・周波数・音程をリアルタイムでチェック。無料・登録不要。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ME8HE69PX8"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-ME8HE69PX8');
+</script>
 <style>
 :root{
-  --bg:#0f1720; --panel:#17212d; --line:#2a3848; --ink:#e8eef5; --sub:#93a4b8;
-  --accent:#4cc2ff; --warn:#ffb84d; --good:#5fd38d;
+  --navy:#173A5E; --navy-2:#0F2A46; --blue:#2E76B6; --sky:#EAF2FB; --bg:#F5F8FC; --paper:#fff;
+  --text:#2B3A4A; --dim:#66788C; --line:#E1E8F0;
+  --amber:#F5B84E; --amber-bg:#FDF3E1; --amber-ink:#8A5A00;
+  --teal:#17A98D; --teal-2:#0E7F69; --teal-bg:#E7F7F3;
+  --bad:#E0685C; --bad-bg:#FBEAE8; --bad-ink:#B23F33;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP","Meiryo",sans-serif;line-height:1.6}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
-header h1{font-size:20px;font-weight:700;margin-right:auto}
-header h1 small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{background:var(--panel);color:var(--sub);border:0;padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit}
-.seg button.on{background:var(--accent);color:#04202e;font-weight:700}
-main{padding:18px 22px;display:grid;gap:16px;max-width:1280px;margin:0 auto}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.src{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.btn{background:var(--accent);color:#04202e;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
-.btn.stop{background:#ff6b6b;color:#2a0a0a}
-.status{font-size:13px;color:var(--sub)}
-.status b{color:var(--ink)}
-#fileRow{display:none;width:100%}
-#fileRow.show{display:block}
-audio{width:100%;margin-top:8px}
-.canvaswrap{position:relative}
-canvas{width:100%;display:block;border-radius:10px;background:#0b121a}
-#spec{height:380px}
-.readout{display:flex;flex-wrap:wrap;gap:22px;margin-top:10px;font-size:14px}
-.readout div span{color:var(--sub);font-size:12px;display:block}
-.readout div b{font-size:20px;font-variant-numeric:tabular-nums}
-.focus{display:flex;gap:16px;align-items:flex-start}
-.focus .tag{flex:none;background:var(--accent);color:#04202e;font-weight:700;border-radius:8px;padding:2px 10px;font-size:13px}
-.focus h2{font-size:22px;margin:4px 0}
-.focus p{color:var(--ink);font-size:15px}
-.focus .hint{color:var(--sub);font-size:13px;margin-top:4px}
-.bands{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
-.band{background:#0f1923;border:2px solid var(--line);border-radius:12px;padding:10px 8px 12px;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
-.band.top{border-color:var(--accent)}
-.band.pin{border-color:var(--warn)}
-.band .n{font-weight:700;font-size:14px;line-height:1.3;min-height:2.6em;display:flex;align-items:center}
-.band .hz{font-size:11px;color:var(--sub)}
-.band .meter{width:34px;height:130px;background:#0b121a;border-radius:8px;position:relative;overflow:hidden;border:1px solid var(--line)}
-.band .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#2d8fcc,#4cc2ff);height:0}
-.band.top .fill{background:linear-gradient(0deg,#d98a1f,#ffb84d)}
-.band .db{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
-.band .flag{font-size:11px;font-weight:700;min-height:1.4em;color:var(--accent)}
-.ctrl{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center;font-size:13px;color:var(--sub)}
-.ctrl label{display:flex;align-items:center;gap:8px}
-.ctrl input[type=range]{width:130px}
-.ctrl select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-family:inherit}
-.note{font-size:12px;color:var(--sub)}
-.easyonly{display:block}
-body.detail .easyonly{display:none}
-.detailonly{display:none}
-body.detail .detailonly{display:block}
-body.detail .readout.detailonly{display:flex}
-@media(max-width:900px){.bands{grid-template-columns:repeat(4,1fr)}}
+body{background:var(--bg);color:var(--text);font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button,a{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{background:var(--navy-2);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:52px}
+header a.back{font-size:13px;font-weight:700;opacity:.9}
+header .t{font-weight:900;font-size:15px}
+.xnav{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;justify-content:center;padding:14px 0 0}
+.xnav .xl{width:100%;text-align:center;font-size:11.5px;font-weight:900;color:var(--dim);letter-spacing:.08em}
+.xnav a,.xnav span.on{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:13px;font-weight:900;line-height:1.3}
+.xnav a small,.xnav span.on small{font-size:10px;font-weight:500;color:var(--dim)}
+.xnav span.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.xnav span.on small{color:#C9D6E4}
+.intro{padding:28px 0 8px;text-align:center}
+.intro h1{font-size:clamp(23px,6.6vw,32px);font-weight:900;color:var(--navy);line-height:1.4}
+.intro p{font-size:14px;color:var(--dim);margin-top:8px}
+.tip{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--amber-ink);background:var(--amber-bg);border:1px solid var(--amber);border-radius:99px;padding:3px 12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(23,58,94,.07);padding:18px 16px;margin-top:16px}
+.step{font-size:12px;font-weight:900;color:var(--blue);letter-spacing:.08em}
+.card h2{font-size:17px;font-weight:900;color:var(--navy);margin:2px 0 10px}
+.lead{font-size:13.5px;margin-bottom:12px}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+.msg{font-size:13px;color:var(--bad-ink);background:var(--bad-bg);border-radius:10px;padding:8px 12px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:15px;padding:13px 18px;border-radius:12px;border:none;cursor:pointer;font-family:inherit}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.rec{background:var(--bad);color:#fff}
+.btn.amber{background:var(--amber);color:var(--navy-2)}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.ctrlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctrlrow .btn{flex:1;min-width:130px}
+.devrow{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--dim)}
+.devrow select{flex:1;min-width:0;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--navy);padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:var(--bad-ink)}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--bad);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+/* レベルメーター */
+.meter{position:relative;height:34px;background:var(--navy-2);border-radius:10px;overflow:hidden}
+.meter .zone{position:absolute;top:0;bottom:0}
+.meter .bar{position:absolute;left:0;top:7px;bottom:7px;background:linear-gradient(90deg,#2E76B6,#17A98D 60%,#F5B84E 85%,#E0685C);border-radius:0 4px 4px 0;width:0}
+.meter .hold{position:absolute;top:3px;bottom:3px;width:3px;background:#fff;border-radius:2px;left:0}
+.scale{position:relative;height:18px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.scale span{position:absolute;transform:translateX(-50%);top:2px;white-space:nowrap}
+.zonebar{position:relative;height:22px;margin-top:2px;font-size:10.5px;font-weight:900}
+.zonebar div{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;border-radius:6px;white-space:nowrap;overflow:hidden}
+.z-low{background:var(--sky);color:var(--blue)}
+.z-ok{background:var(--teal-bg);color:var(--teal-2)}
+.z-loud{background:var(--amber-bg);color:var(--amber-ink)}
+.z-clip{background:var(--bad-bg);color:var(--bad-ink)}
+.judge{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.judge .lv{flex:none;font-size:13px;font-weight:900;border-radius:99px;padding:3px 12px;border:2px solid currentColor}
+.judge .tx{font-size:13.5px;line-height:1.6}
+.judge.low{border-color:var(--blue);background:var(--sky)} .judge.low .lv{color:var(--blue)}
+.judge.ok{border-color:var(--teal);background:var(--teal-bg)} .judge.ok .lv{color:var(--teal-2)}
+.judge.loud{border-color:var(--amber);background:var(--amber-bg)} .judge.loud .lv{color:var(--amber-ink)}
+.judge.clip{border-color:var(--bad);background:var(--bad-bg)} .judge.clip .lv{color:var(--bad-ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--bg);border-radius:12px;padding:8px 10px;text-align:center}
+.stat span{display:block;font-size:11px;color:var(--dim);font-weight:700}
+.stat b{display:block;font-size:19px;font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.4}
+.stat b.bad{color:var(--bad-ink)}
+.minibtn{font-family:inherit;font-weight:700;font-size:12px;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--dim);cursor:pointer}
+
+/* キャンバス */
+.cv{width:100%;background:var(--navy-2);border-radius:12px;overflow:hidden;position:relative}
+.cv canvas{display:block;width:100%;height:100%}
+#cvSpec{height:240px}
+#cvGram{height:200px}
+#cvWave{height:120px}
+.seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.seg button{font-family:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--dim);cursor:pointer}
+.seg button.on{border-color:var(--blue);color:var(--blue);background:var(--sky)}
+.now{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--sky)}
+.now .tg{flex:none;font-size:11.5px;font-weight:900;color:#fff;background:var(--blue);border-radius:8px;padding:2px 9px}
+.now b{font-size:16px;color:var(--navy)}
+.now p{font-size:12.5px;color:var(--text)}
+.bands{list-style:none;margin-top:12px;display:grid;gap:6px}
+.bands li{display:grid;grid-template-columns:92px 1fr 46px;gap:8px;align-items:center;font-size:12.5px}
+.bands li .bn{font-weight:900;color:var(--navy);line-height:1.3}
+.bands li .bn small{display:block;font-size:10px;font-weight:500;color:var(--dim)}
+.bands li .bt{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bands li .bf{height:100%;width:0;background:var(--blue);border-radius:6px}
+.bands li.top .bf{background:var(--amber)}
+.bands li.top .bn::after{content:" ← いま一番強い";font-size:10.5px;color:var(--amber-ink)}
+.bands li .bd{font-size:11px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.gramlegend{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--dim)}
+.gramlegend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#0F2A46,#2E76B6,#17A98D,#F5B84E,#FFFFFF)}
+
+/* 音程 */
+.pitch{display:flex;gap:16px;align-items:center}
+.pitch .big{font-size:42px;font-weight:900;color:var(--navy);line-height:1.1;min-width:120px;font-variant-numeric:tabular-nums}
+.pitch .big small{display:block;font-size:13px;color:var(--dim);font-weight:700}
+.cents{flex:1}
+.cents .track{position:relative;height:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.cents .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--teal);margin-left:-1px}
+.cents .dot{position:absolute;top:1px;width:12px;height:12px;border-radius:50%;background:var(--navy);margin-left:-6px;left:50%;transition:left .08s}
+.cents .lab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:2px}
+.cents .ct{font-size:12.5px;font-weight:700;margin-top:4px;color:var(--navy)}
+
+/* ノイズ測定 */
+.noise{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.noise .btn{padding:11px 16px;font-size:14px}
+.nres{margin-top:10px}
+
+.cta{background:linear-gradient(160deg,var(--navy),var(--navy-2));color:#fff;border-radius:20px;padding:26px 18px;margin-top:20px;text-align:center}
+.cta h2{font-size:19px;font-weight:900;line-height:1.5}
+.cta p{font-size:13.5px;color:#D6E2EE;margin-top:8px}
+.cta .btns{display:grid;gap:10px;max-width:380px;margin:16px auto 0}
+.cta .btn{width:100%}
+.cta .btn.line{background:transparent;border:1.5px solid rgba(255,255,255,.5);color:#fff}
+footer{padding:22px 16px 34px;text-align:center;font-size:12px;color:var(--dim)}
+footer a{color:var(--blue);text-decoration:underline;font-weight:700}
+.sticky{position:sticky;top:0;z-index:20}
+@media(max-width:420px){.bands li{grid-template-columns:80px 1fr 40px}.pitch .big{font-size:34px;min-width:96px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>声のアナライザー<small>音を「見える化」して、帯域ごとの意味を文字で確認できます</small></h1>
-  <div class="seg" id="modeSeg" role="tablist" aria-label="表示モード">
-    <button data-mode="easy" class="on">かんたん</button>
-    <button data-mode="detail">くわしく</button>
+  <div class="wrap">
+    <a class="back" href="../" data-link="header_back">← RHO MIX</a>
+    <span class="t">リアルタイムアナライザー</span>
   </div>
 </header>
 
-<main>
+<main class="wrap">
+  <nav class="xnav" aria-label="体験メニュー"><span class="xl">体験メニュー</span><a href="../EQ/" data-link="xnav_eq">EQ<small>ひらく →</small></a><a href="../comp/" data-link="xnav_comp">コンプ<small>ひらく →</small></a><a href="../space/" data-link="xnav_space">リバーブ・ディレイ<small>ひらく →</small></a><span class="on" aria-current="page">アナライザー<small>表示中</small></span></nav>
+
+  <div class="intro">
+    <h1>マイクに入った音を、<br>その場で「見える化」</h1>
+    <p>声を出しながら、録音レベル・音割れ・ノイズ・<br>周波数のバランス・音程をリアルタイムで確認できます。</p>
+    <span class="tip">🎙 録音する前のマイクチェックにどうぞ</span>
+  </div>
+
+  <!-- STEP1 -->
   <section class="card">
-    <div class="src">
-      <button class="btn" id="btnMic">マイクで測る</button>
-      <button class="btn ghost" id="btnFile">音声ファイルで測る</button>
-      <button class="btn stop" id="btnStop" style="display:none">停止</button>
-      <span class="status" id="status">入力: <b>なし</b></span>
+    <div class="step">STEP 1</div>
+    <h2>マイクをオンにする</h2>
+    <p class="lead">ボタンを押すと、マイクの使用許可を聞かれます。「許可」を選んでください。音はこの端末の中だけで処理され、どこにも送信・保存されません。</p>
+    <div class="ctrlrow">
+      <button class="btn rec" id="btnStart">🎙 マイクをオンにする</button>
+      <button class="btn ghost" id="btnFreeze" hidden>⏸ 一時停止</button>
+      <button class="btn ghost" id="btnStop" hidden>■ マイクをオフ</button>
     </div>
-    <div id="fileRow">
-      <input type="file" id="fileInput" accept="audio/*" style="display:none">
-      <audio id="player" controls></audio>
-      <p class="note" style="margin-top:6px">ファイルをこの画面にドラッグ&amp;ドロップしても読み込めます。</p>
+    <div class="devrow" id="devRow" hidden>
+      <span>入力：</span><select id="devSel" aria-label="使うマイク"></select>
+      <span class="live" id="liveTag"><i></i>測定中</span>
     </div>
+    <div class="msg" id="err" hidden></div>
+    <p class="note">※ 自動の音量調整・ノイズ除去はオフにして測っています（録音ソフトに届く音に近い状態）。スピーカーから音は出ません。</p>
   </section>
 
+  <div id="panels" hidden>
+  <!-- レベル -->
   <section class="card">
-    <div class="canvaswrap"><canvas id="spec"></canvas></div>
-    <div class="readout detailonly" id="readout">
-      <div><span>いちばん強い周波数</span><b id="roPeak">--</b></div>
-      <div><span>その音名(目安)</span><b id="roNote">--</b></div>
-      <div><span>強さ(補正なしの値)</span><b id="roDb">--</b></div>
-      <div><span>カーソル位置</span><b id="roCur">--</b></div>
+    <div class="step">CHECK 1</div>
+    <h2>録音レベル（音の大きさ）と音割れ</h2>
+    <p class="lead">サビなど一番大きく歌うところで、白い線（ピーク）が「ちょうどいい」に入るように、マイクとの距離や入力音量を調整しましょう。</p>
+    <div class="meter" id="meter"><div class="bar" id="mBar"></div><div class="hold" id="mHold"></div></div>
+    <div class="zonebar" id="zoneBar"></div>
+    <div class="scale" id="mScale"></div>
+    <div class="judge" id="judge"><span class="lv" id="jLv">待機中</span><span class="tx" id="jTx">声を出すと判定します</span></div>
+    <div class="stats">
+      <div class="stat"><span>いまのピーク</span><b id="sPeak">—</b></div>
+      <div class="stat"><span>最大ピーク</span><b id="sMax">—</b></div>
+      <div class="stat"><span>音割れ回数</span><b id="sClip">0</b></div>
     </div>
-    <p class="note" style="margin-top:8px">横軸: 周波数(Hz)。左が低い音、右が高い音。縦軸: 音の強さ。背景の帯の文字は、その帯域の「聞こえ方の目安」です。</p>
+    <div style="text-align:right;margin-top:8px"><button class="minibtn" id="btnReset">最大ピーク・回数をリセット</button></div>
+    <p class="note">単位は dBFS（0 が録音できる上限。0 を超えた分は音割れになり、MIXでは戻せません）。ピークの目安は −12〜−6 dB くらいです。</p>
   </section>
 
-  <section class="card easyonly" id="focusCard">
-    <div class="focus">
-      <span class="tag" id="focusTag">いま目立っている帯域</span>
-      <div>
-        <h2 id="focusName">音を入れてください</h2>
-        <p id="focusDesc">マイクで話す・歌う、または音声ファイルを再生すると、ここに説明が出ます。</p>
-        <p class="hint" id="focusHint">下の帯域をクリックすると、その帯域の説明を固定できます。</p>
+  <!-- ノイズ -->
+  <section class="card">
+    <div class="step">CHECK 2</div>
+    <h2>背景ノイズ（部屋の静かさ）</h2>
+    <p class="lead">ボタンを押したら、3秒間なにも話さず静かにしてください。エアコン・PCのファン・外の音などがどれくらい入っているかを測ります。</p>
+    <div class="noise">
+      <button class="btn navy" id="btnNoise">🤫 背景ノイズを測る（3秒）</button>
+      <span id="nCount" style="font-weight:900;color:var(--navy)"></span>
+    </div>
+    <div class="nres" id="nRes"></div>
+  </section>
+
+  <!-- 周波数 -->
+  <section class="card">
+    <div class="step">CHECK 3</div>
+    <h2>周波数のバランス（声のどこが強いか）</h2>
+    <div class="seg" id="viewSeg">
+      <button class="on" data-v="spec">スペクトラム</button>
+      <button data-v="gram">スペクトログラム（時間の流れ）</button>
+    </div>
+    <div class="cv" id="wrapSpec"><canvas id="cvSpec"></canvas></div>
+    <div class="cv" id="wrapGram" hidden><canvas id="cvGram"></canvas></div>
+    <div class="gramlegend" id="gramLegend" hidden><span>弱い</span><i></i><span>強い</span></div>
+    <p class="note" id="specNote">左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。</p>
+    <div class="now"><span class="tg">いま一番強い</span><div><b id="nowName">—</b><p id="nowDesc">声を出すと表示されます</p></div></div>
+    <ul class="bands" id="bands"></ul>
+  </section>
+
+  <!-- 音程 -->
+  <section class="card">
+    <div class="step">CHECK 4</div>
+    <h2>音程（いま出している音の高さ）</h2>
+    <div class="pitch">
+      <div class="big" id="pNote">—<small id="pHz">&nbsp;</small></div>
+      <div class="cents">
+        <div class="track"><div class="mid"></div><div class="dot" id="pDot"></div></div>
+        <div class="lab"><span>低め −50</span><span>ぴったり</span><span>+50 高め</span></div>
+        <div class="ct" id="pCt">ロングトーンで声を出してみてください</div>
       </div>
     </div>
+    <p class="note">「hiA」などはカラオケでよく使う呼び方です（hiA = A4 = 440Hz）。1つの声を伸ばしたときに安定して表示されます。</p>
   </section>
 
-  <section class="card easyonly">
-    <div class="bands" id="bands"></div>
-    <p class="note" style="margin-top:10px">各帯域の棒は、その帯域の平均的な強さです(「見やすさ補正」あり)。数値は絶対的な正解ではなく、目安として使ってください。</p>
-  </section>
-
+  <!-- 波形 -->
   <section class="card">
-    <div class="ctrl">
-      <label>なめらかさ <input type="range" id="smooth" min="0" max="95" value="80"><span id="smoothV">0.80</span></label>
-      <label>ピーク保持 <input type="checkbox" id="hold" checked></label>
-      <label>見やすさ補正 <input type="checkbox" id="tilt" checked></label>
-      <label class="detailonly">FFTサイズ
-        <select id="fft"><option>2048</option><option selected>4096</option><option>8192</option><option>16384</option></select>
-      </label>
-      <label class="detailonly">表示範囲(下限dB)
-        <select id="floor"><option value="-70">-70</option><option value="-90" selected>-90</option><option value="-110">-110</option></select>
-      </label>
+    <div class="step">CHECK 5</div>
+    <h2>波形（音のゆれ）</h2>
+    <div class="cv"><canvas id="cvWave"></canvas></div>
+    <p class="note">上下の端（赤い線）に波がぶつかると音割れです。息の「フッ」という吹かれは、大きく片寄った波として見えます。</p>
+  </section>
+  </div>
+
+  <section class="cta">
+    <h2>録音のあとは、MIXにおまかせ</h2>
+    <p>録音レベルやノイズが気になったら、依頼前に相談してもらって大丈夫です。あなたの歌ってみたを、聴きやすく仕上げます。</p>
+    <div class="btns">
+      <a class="btn amber" id="ctaForm" href="../request/" data-link="cta_form">MIXを依頼する</a>
+      <a class="btn line" href="https://rowrowrho.github.io/voice-training-lp/recording_checker/" data-link="cta_checker">録音したファイルをチェックする</a>
+      <a class="btn line" href="../EQ/" data-link="cta_eq">EQ体験もやってみる</a>
+      <a class="btn line" href="../" data-link="cta_lp">料金・流れを見る</a>
     </div>
-    <p class="note" style="margin-top:8px">見やすさ補正: 音は高い周波数ほど自然に弱くなるため、高域を持ち上げて表示します(1kHzを基準に1オクターブごと+4.5dB)。切ると素の値になります。</p>
   </section>
 </main>
+
+<footer>
+  <p><a href="../" data-link="footer_mix">RHO MIX</a> / <a href="https://rowrowrho.github.io/top/?utm_source=mix_analyzer&utm_medium=footer&utm_campaign=back_to_top" data-link="footer_top">← 歌い手ρのトップページへ</a></p>
+  <p style="margin-top:6px">※ 数値は端末・マイク・OSの入力設定によって変わります。目安としてお使いください。</p>
+</footer>
 
 <script>
 (() => {
 'use strict';
-
-/* ---------- 帯域の定義(目安) ---------- */
-const BANDS = [
-  {n:'超低域',    lo:20,   hi:60,    desc:'体で感じる低い響きの帯域。ほとんど聞こえないので、歌声にはほぼ不要です。エアコンや机の振動などのノイズが出やすい帯域でもあります。', hint:'多い: ゴロゴロしたノイズが入っている可能性'},
-  {n:'低域',      lo:60,   hi:120,   desc:'キックやベースの土台になる帯域。声ではマイクに近づくと(近接効果)増えやすく、増えすぎると重たく聞こえます。', hint:'多い: 重い・ボンつく / 少ない: 軽い'},
-  {n:'声の太さ',  lo:120,  hi:250,   desc:'声のふくよかさ・太さを決める帯域。足りないと細く、増えすぎるとボワッとします。', hint:'多い: ボワつく / 少ない: 細い'},
-  {n:'こもり',    lo:250,  hi:500,   desc:'「こもる」「箱の中で鳴っている」ように感じやすい帯域。多いとモヤっとし、少ないと薄く感じます。', hint:'多い: こもる / 少ない: 薄い'},
-  {n:'声の芯',    lo:500,  hi:2000,  desc:'言葉の中身・存在感の中心。母音の特徴が集まる帯域です。多いと鼻にかかった・電話のような音になりやすいです。', hint:'多い: 鼻にかかる・電話っぽい / 少ない: 遠い'},
-  {n:'抜け・明瞭さ',lo:2000, hi:5000,  desc:'子音がはっきり聞こえ、声が前に出てくる帯域。耳が敏感なので、多いとキツく、少ないと奥に引っ込みます。', hint:'多い: キツい / 少ない: 奥に引っ込む'},
-  {n:'サ行・刺さり',lo:5000, hi:8000,  desc:'サ行(シャ・スー)の成分が多い帯域。ここが強いと耳に刺さって痛く感じます。', hint:'多い: サ行が刺さる'},
-  {n:'空気感',    lo:8000, hi:20000, desc:'息づかいやきらめきの帯域。少ないとこもって聞こえ、多いとシャカシャカします。', hint:'多い: シャカつく / 少ない: こもる'}
-];
-const F_MIN = 20, F_MAX = 20000;
-
-/* ---------- 状態 ---------- */
-let ctx = null, analyser = null, srcNode = null, micStream = null, mediaSrc = null;
-let freqData = null;
-let mode = 'easy';
-let running = false;
-let pinned = -1;
-let peakHold = null;     // dB(表示用・補正後)
-let cursor = null;       // {x,y}
-let bandSmooth = new Float32Array(BANDS.length).fill(-120);
-let focusIdx = -1, focusSince = 0;
-
+const track = (n,p) => { try { if (typeof gtag === 'function') gtag('event', n, p||{}); } catch(e){} };
 const $ = id => document.getElementById(id);
-const canvas = $('spec'), g = canvas.getContext('2d');
+const REQUEST_URL = '../request/?utm_source=mix_analyzer&utm_medium=cta';
+$('ctaForm').href = REQUEST_URL;
+document.querySelectorAll('[data-link]').forEach(a => a.addEventListener('click', () => track('mix_live_link',{link:a.dataset.link})));
 
-/* ---------- 帯域カード生成 ---------- */
-const bandsEl = $('bands');
-BANDS.forEach((b, i) => {
-  const d = document.createElement('div');
-  d.className = 'band';
-  d.dataset.i = i;
-  d.innerHTML = `<div class="n">${b.n}</div><div class="hz">${fmtHz(b.lo)}〜${fmtHz(b.hi)}</div>
-    <div class="meter"><div class="fill"></div></div><div class="db">--</div><div class="flag"></div>`;
-  d.addEventListener('click', () => { pinned = (pinned === i) ? -1 : i; });
-  bandsEl.appendChild(d);
+// ===== 定数 =====
+const DB_MIN = -60, DB_MAX = 0;           // メーター範囲
+const F_MIN = 50, F_MAX = 16000;          // 周波数表示範囲
+const S_MIN = -100, S_MAX = -20;          // スペクトラムの縦軸(dB)
+const BANDS = [
+  {n:'低い雑音',   s:'〜100Hz',     lo:20,   hi:100,   d:'空調・振動・マイクへの息の吹かれなど。声にはあまり必要ない帯域です。'},
+  {n:'太さ',       s:'100〜300Hz',  lo:100,  hi:300,   d:'声の土台・あたたかさ。マイクに近づきすぎると膨らみやすい帯域です。'},
+  {n:'こもり',     s:'300〜800Hz',  lo:300,  hi:800,   d:'多すぎると「箱の中で歌っている」ようなこもった声に聞こえます。'},
+  {n:'芯',         s:'800Hz〜2.5k', lo:800,  hi:2500,  d:'声の存在感・言葉のはっきりさ。オケの中で前に出る帯域です。'},
+  {n:'抜け',       s:'2.5〜5k',     lo:2500, hi:5000,  d:'明るさ・抜けのよさ。多すぎると耳に刺さるキンキンした声に。'},
+  {n:'歯擦音',     s:'5〜10k',      lo:5000, hi:10000, d:'サ行・シ・ツなどの「シャリッ」とした音。強すぎると耳が痛くなります。'},
+  {n:'空気感',     s:'10k〜',       lo:10000,hi:16000, d:'息づかい・きらめき。少し足すと声が近く、さわやかに聞こえます。'}
+];
+const NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const OCT_JP = ['lowlow','low','mid1','mid2','hi','hihi','hihihi'];
+
+// ===== 状態 =====
+let ctx = null, stream = null, src = null, an = null, anT = null, raf = 0, frozen = false;
+let freq = null, tbuf = null, pbuf = null;
+let holdDb = -Infinity, holdT = 0, maxDb = -Infinity, clipCount = 0, clipLatch = false;
+let lastJudgeT = 0, recentPeaks = [];
+let noiseRun = null;
+let view = 'spec';
+let bandSmooth = BANDS.map(()=> -100);
+let pitchHist = [];
+
+// ===== メーター目盛り =====
+const pct = db => Math.max(0, Math.min(100, (db - DB_MIN) / (DB_MAX - DB_MIN) * 100));
+(function buildScale(){
+  const sc = $('mScale');
+  [-60,-48,-36,-24,-18,-12,-6,0].forEach(d => { const s = document.createElement('span'); s.style.left = pct(d)+'%'; s.textContent = d; sc.appendChild(s); });
+  const zb = $('zoneBar');
+  [[DB_MIN,-18,'z-low','小さい'],[-18,-6,'z-ok','ちょうどいい'],[-6,-1,'z-loud','大きめ'],[-1,0,'z-clip','割']].forEach(([a,b,c,t]) => {
+    const d = document.createElement('div'); d.className = c; d.style.left = pct(a)+'%'; d.style.width = 'calc('+(pct(b)-pct(a))+'% - 2px)'; d.textContent = t; zb.appendChild(d);
+  });
+})();
+
+// ===== 帯域リスト =====
+BANDS.forEach((b,i) => {
+  const li = document.createElement('li'); li.id = 'b'+i;
+  li.innerHTML = '<span class="bn">'+b.n+'<small>'+b.s+'</small></span><span class="bt"><span class="bf"></span></span><span class="bd">—</span>';
+  $('bands').appendChild(li);
 });
-const bandEls = [...bandsEl.children];
 
-function fmtHz(f){ return f >= 1000 ? (f/1000).toString().replace(/\.0$/,'') + 'k' : String(f); }
+// ===== キャンバス =====
+function fit(cv){
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = Math.max(1, Math.round(r.width*dpr)), h = Math.max(1, Math.round(r.height*dpr));
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; return true; }
+  return false;
+}
+const xOfF = (f,w) => Math.log(f/F_MIN)/Math.log(F_MAX/F_MIN)*w;
+const fOfX = (x,w) => F_MIN*Math.pow(F_MAX/F_MIN, x/w);
 
-/* ---------- 入力 ---------- */
-function ensureCtx(){
-  if (!ctx){
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    analyser = ctx.createAnalyser();
-    applyAnalyserSettings();
-  }
-  if (ctx.state === 'suspended') ctx.resume();
-}
-function applyAnalyserSettings(){
-  if (!analyser) return;
-  analyser.fftSize = parseInt($('fft').value, 10);
-  analyser.smoothingTimeConstant = parseInt($('smooth').value, 10) / 100;
-  analyser.minDecibels = -120;
-  analyser.maxDecibels = 0;
-  freqData = new Float32Array(analyser.frequencyBinCount);
-}
-function disconnectSource(){
-  if (srcNode){ try{ srcNode.disconnect(); }catch(e){} srcNode = null; }
-  if (micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-  try{ analyser && analyser.disconnect(); }catch(e){}
-}
-function setStatus(html){ $('status').innerHTML = html; }
-
-async function startMic(){
-  try{
-    ensureCtx();
-    disconnectSource();
-    $('player').pause();
-    micStream = await navigator.mediaDevices.getUserMedia({audio:{
-      echoCancellation:false, noiseSuppression:false, autoGainControl:false
+// ===== マイク =====
+async function start(deviceId){
+  $('err').hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ showErr('このブラウザはマイク入力に対応していません。Chrome・Safari・Edge などの最新版でお試しください。'); return; }
+  try {
+    ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    stopStream();
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId: deviceId ? {exact:deviceId} : undefined,
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1
     }});
-    srcNode = ctx.createMediaStreamSource(micStream);
-    srcNode.connect(analyser);           // スピーカーには出さない(ハウリング防止)
-    running = true; peakHold = null;
-    $('fileRow').classList.remove('show');
-    $('btnStop').style.display = '';
-    setStatus('入力: <b>マイク</b>(スピーカーには出力しません)');
-  }catch(err){
-    setStatus('マイクを使えませんでした: <b>' + (err && err.name ? err.name : 'error') + '</b> — ブラウザのマイク許可を確認してください');
+  } catch(e){
+    console.log('mic error', e);
+    showErr(e && e.name === 'NotAllowedError' ? 'マイクの使用が許可されませんでした。ブラウザのアドレスバー付近にあるマイクの設定から「許可」に変えて、もう一度押してください。' : 'マイクを開けませんでした（'+(e&&e.name||'エラー')+'）。他のアプリがマイクを使っていないか確認してください。');
+    track('mix_live_mic_error',{err:e&&e.name});
+    return;
   }
+  src = ctx.createMediaStreamSource(stream);
+  an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6; an.minDecibels = -110; an.maxDecibels = -10;
+  anT = ctx.createAnalyser(); anT.fftSize = 2048; anT.smoothingTimeConstant = 0;
+  src.connect(an); src.connect(anT);   // 出力(スピーカー)にはつながない＝ハウリングしない
+  freq = new Float32Array(an.frequencyBinCount);
+  tbuf = new Float32Array(anT.fftSize);
+  pbuf = new Float32Array(4096);
+  await listDevices();
+  $('btnStart').hidden = true; $('btnFreeze').hidden = false; $('btnStop').hidden = false;
+  $('devRow').hidden = false; $('panels').hidden = false;
+  frozen = false; $('btnFreeze').textContent = '⏸ 一時停止'; $('liveTag').hidden = false;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  track('mix_live_mic_on');
 }
-function startFileMode(){
-  ensureCtx();
-  disconnectSource();
-  if (!mediaSrc) mediaSrc = ctx.createMediaElementSource($('player'));
-  srcNode = mediaSrc;
-  srcNode.connect(analyser);
-  analyser.connect(ctx.destination);     // ファイルは聞こえるように出力
-  running = true; peakHold = null;
-  $('fileRow').classList.add('show');
-  $('btnStop').style.display = '';
-  setStatus('入力: <b>音声ファイル</b>(下のプレーヤーで再生してください)');
+function stopStream(){
+  if (src){ try{ src.disconnect(); }catch(e){} src = null; }
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
 }
-function loadFile(file){
-  if (!file) return;
-  startFileMode();
-  const p = $('player');
-  p.src = URL.createObjectURL(file);
-  p.play().catch(() => {});
-  setStatus('入力: <b>音声ファイル</b> — ' + escapeHtml(file.name));
+function stop(){
+  cancelAnimationFrame(raf); stopStream();
+  $('btnStart').hidden = false; $('btnFreeze').hidden = true; $('btnStop').hidden = true; $('liveTag').hidden = true;
+  setJudge('', '停止中', 'マイクはオフです');
+  track('mix_live_mic_off');
 }
-function stopAll(){
-  disconnectSource();
-  $('player').pause();
-  running = false;
-  $('btnStop').style.display = 'none';
-  setStatus('入力: <b>なし</b>');
+async function listDevices(){
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const sel = $('devSel'), cur = stream && stream.getAudioTracks()[0] && stream.getAudioTracks()[0].getSettings().deviceId;
+    sel.innerHTML = '';
+    devs.forEach((d,i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('マイク '+(i+1)); if (d.deviceId === cur) o.selected = true; sel.appendChild(o); });
+  } catch(e){}
 }
-function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showErr(t){ $('err').textContent = t; $('err').hidden = false; }
 
-$('btnMic').onclick = startMic;
-$('btnFile').onclick = () => { startFileMode(); $('fileInput').click(); };
-$('fileInput').onchange = e => loadFile(e.target.files[0]);
-$('btnStop').onclick = stopAll;
-window.addEventListener('dragover', e => e.preventDefault());
-window.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
-
-$('smooth').oninput = () => { $('smoothV').textContent = (parseInt($('smooth').value,10)/100).toFixed(2); applyAnalyserSettings(); };
-$('fft').onchange = () => { applyAnalyserSettings(); peakHold = null; };
-$('floor').onchange = () => { peakHold = null; };
-
-document.querySelectorAll('#modeSeg button').forEach(btn => {
-  btn.onclick = () => {
-    mode = btn.dataset.mode;
-    document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === btn));
-    document.body.classList.toggle('detail', mode === 'detail');
-    resize();
-  };
+$('btnStart').addEventListener('click', () => start());
+$('btnStop').addEventListener('click', stop);
+$('btnFreeze').addEventListener('click', () => {
+  frozen = !frozen;
+  $('btnFreeze').textContent = frozen ? '▶ 再開' : '⏸ 一時停止';
+  $('liveTag').hidden = frozen;
+  track('mix_live_freeze',{on:frozen});
+});
+$('devSel').addEventListener('change', e => { start(e.target.value); track('mix_live_device_change'); });
+$('btnReset').addEventListener('click', () => { maxDb = -Infinity; clipCount = 0; $('sMax').textContent = '—'; $('sClip').textContent = '0'; $('sClip').classList.remove('bad'); });
+$('viewSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.v;
+  [...$('viewSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  $('wrapSpec').hidden = view !== 'spec'; $('wrapGram').hidden = view !== 'gram'; $('gramLegend').hidden = view !== 'gram';
+  $('specNote').textContent = view === 'spec' ? '左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。' : '右から左へ時間が流れます。下が低い音、上が高い音。明るいほど強い音です。';
+  track('mix_live_view',{view});
 });
 
-/* ---------- 描画ユーティリティ ---------- */
-let W = 0, H = 0, DPR = 1;
-const PAD = {l:46, r:12, t:14, b:30};
-function resize(){
-  DPR = window.devicePixelRatio || 1;
-  const r = canvas.getBoundingClientRect();
-  W = r.width; H = r.height;
-  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-  g.setTransform(DPR,0,0,DPR,0,0);
-}
-window.addEventListener('resize', resize);
-
-const lx = f => PAD.l + (Math.log(f/F_MIN) / Math.log(F_MAX/F_MIN)) * (W - PAD.l - PAD.r);
-const fx = x => F_MIN * Math.pow(F_MAX/F_MIN, (x - PAD.l) / (W - PAD.l - PAD.r));
-const dbTop = -10;
-const dbFloor = () => parseInt($('floor').value, 10);
-const dy = db => { const fl = dbFloor(); const t = (db - fl) / (dbTop - fl); return PAD.t + (1 - Math.max(0, Math.min(1, t))) * (H - PAD.t - PAD.b); };
-
-function tiltDb(f){ return $('tilt').checked ? 4.5 * Math.log2(f/1000) : 0; }
-
-const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-function noteName(f){
-  const m = 69 + 12 * Math.log2(f/440);
-  const r = Math.round(m);
-  const cents = Math.round((m - r) * 100);
-  const name = NOTE_NAMES[((r % 12) + 12) % 12] + (Math.floor(r/12) - 1);
-  return name + (cents >= 0 ? ' +' : ' ') + cents + '¢';
-}
-
-/* ---------- 解析 ---------- */
-function binFreq(i){ return i * ctx.sampleRate / analyser.fftSize; }
-
-function bandLevel(lo, hi){
-  const N = analyser.fftSize, sr = ctx.sampleRate;
-  let i0 = Math.max(1, Math.floor(lo * N / sr)), i1 = Math.min(freqData.length - 1, Math.ceil(hi * N / sr));
-  if (i1 < i0) i1 = i0;
-  let sum = 0, n = 0;
-  for (let i = i0; i <= i1; i++){
-    const f = binFreq(i);
-    const db = freqData[i] + tiltDb(f);
-    sum += Math.pow(10, db/10); n++;
+// ===== 背景ノイズ測定 =====
+$('btnNoise').addEventListener('click', () => {
+  if (!an || noiseRun) return;
+  noiseRun = {t0: performance.now(), sum:0, n:0, peak:-Infinity};
+  $('btnNoise').disabled = true; $('nRes').innerHTML = '';
+  track('mix_live_noise_start');
+});
+function noiseTick(rmsLin, peakDb){
+  if (!noiseRun) return;
+  const el = (performance.now() - noiseRun.t0)/1000;
+  if (el < 0.3){ $('nCount').textContent = '静かに…'; return; } // 押した音を除外
+  noiseRun.sum += rmsLin*rmsLin; noiseRun.n++; noiseRun.peak = Math.max(noiseRun.peak, peakDb);
+  $('nCount').textContent = '測定中… ' + Math.max(0, Math.ceil(3.3 - el)) + '秒';
+  if (el >= 3.3){
+    const db = 10*Math.log10(noiseRun.sum/noiseRun.n + 1e-12);
+    let cls, lv, tx;
+    if (db < -60){ cls='ok'; lv='OK'; tx='とても静かです。この環境なら安心して録音できます。'; }
+    else if (db < -50){ cls='loud'; lv='注意'; tx='小さなノイズが入っています。エアコンやPCのファンを止める、マイクを音の出る機械から離すと改善しやすいです。'; }
+    else { cls='clip'; lv='要対応'; tx='ノイズが大きめです。MIXで完全に消すのは難しいので、録音する場所や時間帯を変えることをおすすめします。'; }
+    $('nRes').innerHTML = '<div class="judge '+cls+'"><span class="lv">'+lv+'</span><span class="tx"><b>背景ノイズ：約 '+db.toFixed(1)+' dB</b><br>'+tx+'</span></div>';
+    $('nCount').textContent = ''; $('btnNoise').disabled = false;
+    track('mix_live_noise_done',{db:Math.round(db), level:lv});
+    noiseRun = null;
   }
-  return 10 * Math.log10(sum / n + 1e-14);
 }
 
-/* ---------- 描画 ---------- */
-const BAND_FILL = ['#1d2a38','#16222e'];
-function drawGrid(){
-  const fl = dbFloor();
-  g.clearRect(0,0,W,H);
-  // 帯域の背景と文字ラベル(色だけに頼らない)
-  BANDS.forEach((b,i) => {
-    const x0 = lx(b.lo), x1 = lx(b.hi);
-    g.fillStyle = BAND_FILL[i % 2];
-    g.fillRect(x0, PAD.t, x1 - x0, H - PAD.t - PAD.b);
-    g.fillStyle = (i === focusIdx && running) ? '#ffb84d' : '#8fa3b8';
-    g.font = '12px sans-serif';
-    g.textAlign = 'center';
-    const label = b.n;
-    const w = x1 - x0;
-    if (w > 34){
-      g.save(); g.beginPath(); g.rect(x0, PAD.t, w, 22); g.clip();
-      g.fillText(label, (x0 + x1)/2, PAD.t + 15);
-      g.restore();
+// ===== 判定 =====
+function setJudge(cls, lv, tx){
+  const j = $('judge'); j.className = 'judge' + (cls ? ' '+cls : '');
+  $('jLv').textContent = lv; $('jTx').textContent = tx;
+}
+function judgeLevel(now){
+  // 直近3秒のピーク最大で判定（声を出している区間）
+  const pk = recentPeaks.reduce((m,p) => Math.max(m, p.db), -Infinity);
+  if (now - lastJudgeT < 250) return; lastJudgeT = now;
+  if (pk < -50) return setJudge('', '待機中', '声を出すと判定します（いちばん大きく歌うところで確認しましょう）');
+  if (pk >= -1) return setJudge('clip', '音割れ注意', '大きすぎます！ 録音すると音割れする可能性があります。マイクから少し離れるか、入力音量（ゲイン）を下げましょう。');
+  if (pk >= -6) return setJudge('loud', '大きめ', '少し大きめです。サビで割れないように、ほんの少しだけ入力音量を下げると安心です。');
+  if (pk >= -18) return setJudge('ok', 'ちょうどいい', 'いいレベルです！ この距離・この音量のまま録音しましょう。');
+  if (pk >= -30) return setJudge('low', '少し小さい', '少し小さめです。マイクに近づくか、入力音量（ゲイン）を上げましょう。');
+  return setJudge('low', '小さい', '音が小さすぎます。小さく録ると、MIXで上げたときにノイズも一緒に大きくなります。');
+}
+
+// ===== 音程（自己相関） =====
+function detectPitch(buf, sr){
+  const n = buf.length; let rms = 0;
+  for (let i=0;i<n;i++) rms += buf[i]*buf[i];
+  rms = Math.sqrt(rms/n); if (rms < 0.01) return null;
+  const minLag = Math.floor(sr/1200), maxLag = Math.floor(sr/65);
+  const half = n - maxLag;
+  let best = -1, bestLag = -1, prev = 0, rising = false;
+  const c = new Float32Array(maxLag+2);
+  for (let lag=minLag; lag<=maxLag+1; lag++){
+    let s = 0, e1 = 0, e2 = 0;
+    for (let i=0;i<half;i++){ const a = buf[i], b = buf[i+lag]; s += a*b; e1 += a*a; e2 += b*b; }
+    c[lag] = s / Math.sqrt(e1*e2 + 1e-12);
+  }
+  // 最初に0.9×最大を超えるピークを採用（オクターブ誤りを防ぐ）
+  let gmax = 0; for (let l=minLag; l<=maxLag; l++) gmax = Math.max(gmax, c[l]);
+  if (gmax < 0.8) return null;
+  for (let l=minLag+1; l<=maxLag; l++){
+    if (c[l] > c[l-1] && c[l] >= c[l+1] && c[l] >= gmax*0.9){ bestLag = l; best = c[l]; break; }
+  }
+  if (bestLag < 0) return null;
+  const y0 = c[bestLag-1], y1 = c[bestLag], y2 = c[bestLag+1];
+  const sh = (y0 - y2) / (2*(y0 - 2*y1 + y2) || 1);
+  return {f: sr/(bestLag + (isFinite(sh)?sh:0)), clarity: best};
+}
+function noteInfo(f){
+  const m = 69 + 12*Math.log2(f/440), r = Math.round(m), cents = Math.round((m - r)*100);
+  const name = NOTE[((r%12)+12)%12], oct = Math.floor(r/12) - 1;
+  const g = Math.floor((r - 21)/12);
+  const jp = (OCT_JP[g] || '') + name;
+  return {sci: name+oct, jp, cents};
+}
+
+// ===== メインループ =====
+let lastPitchUI = 0;
+function loop(now){
+  raf = requestAnimationFrame(loop);
+  if (!an || frozen) return;
+  const sr = ctx.sampleRate;
+
+  // 時間波形 → ピーク・RMS・音割れ
+  anT.getFloatTimeDomainData(tbuf);
+  let pk = 0, sq = 0, clipped = false;
+  for (let i=0;i<tbuf.length;i++){ const a = Math.abs(tbuf[i]); if (a > pk) pk = a; sq += tbuf[i]*tbuf[i]; if (a >= 0.99) clipped = true; }
+  const rms = Math.sqrt(sq/tbuf.length);
+  const pkDb = 20*Math.log10(pk + 1e-9);
+  if (clipped && !clipLatch){ clipCount++; $('sClip').textContent = clipCount; $('sClip').classList.add('bad'); track('mix_live_clip'); }
+  clipLatch = clipped;
+  if (pkDb > holdDb || now - holdT > 1500){ holdDb = pkDb; holdT = now; }
+  if (pkDb > maxDb){ maxDb = pkDb; $('sMax').textContent = maxDb.toFixed(1)+' dB'; }
+  recentPeaks.push({t:now, db:pkDb}); while (recentPeaks.length && now - recentPeaks[0].t > 3000) recentPeaks.shift();
+  $('mBar').style.width = pct(pkDb)+'%';
+  $('mHold').style.left = 'calc('+pct(holdDb)+'% - 1px)';
+  $('sPeak').textContent = pkDb < -90 ? '—' : pkDb.toFixed(1)+' dB';
+  judgeLevel(now);
+  noiseTick(rms, pkDb);
+
+  // 周波数
+  an.getFloatFrequencyData(freq);
+  const binHz = sr / an.fftSize;
+  if (view === 'spec') drawSpec(binHz); else drawGram(binHz);
+  updateBands(binHz, pkDb);
+
+  drawWave();
+
+  // 音程（長めのバッファで）
+  if (now - lastPitchUI > 60){
+    lastPitchUI = now;
+    const full = new Float32Array(an.fftSize); an.getFloatTimeDomainData(full);
+    pbuf.set(full.subarray(full.length - pbuf.length));
+    const p = detectPitch(pbuf, sr);
+    if (p && p.f > 65 && p.f < 1200){
+      pitchHist.push(p.f); if (pitchHist.length > 5) pitchHist.shift();
+      const sorted = [...pitchHist].sort((a,b)=>a-b), f = sorted[Math.floor(sorted.length/2)];
+      const ni = noteInfo(f);
+      $('pNote').innerHTML = ni.sci + '<small>' + ni.jp + '　' + f.toFixed(1) + ' Hz</small>';
+      $('pDot').style.left = (50 + Math.max(-50, Math.min(50, ni.cents))) + '%';
+      $('pCt').textContent = Math.abs(ni.cents) <= 10 ? 'ぴったり！（' + (ni.cents>=0?'+':'') + ni.cents + ' セント）' : (ni.cents < 0 ? '少し低め（' : '少し高め（+') + ni.cents + ' セント）';
+    } else if (pitchHist.length){
+      pitchHist = [];
+      $('pNote').innerHTML = '—<small>&nbsp;</small>'; $('pDot').style.left = '50%';
+      $('pCt').textContent = 'ロングトーンで声を出してみてください';
     }
-  });
-  // dB線
-  g.strokeStyle = '#243344'; g.lineWidth = 1; g.fillStyle = '#7e90a5'; g.font = '11px sans-serif'; g.textAlign = 'right';
-  for (let db = dbTop; db >= fl; db -= 20){
-    const y = dy(db);
-    g.beginPath(); g.moveTo(PAD.l, y); g.lineTo(W - PAD.r, y); g.stroke();
-    g.fillText(db + ' dB', PAD.l - 6, y + 4);
   }
-  // Hz線
-  g.textAlign = 'center';
-  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f => {
-    const x = lx(f);
-    g.strokeStyle = '#2e4054';
-    g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, H - PAD.b); g.stroke();
-    g.fillText(f >= 1000 ? (f/1000) + 'k' : String(f), x, H - PAD.b + 16);
-  });
-  g.fillStyle = '#7e90a5'; g.textAlign = 'right';
-  g.fillText('Hz', W - PAD.r, H - 4);
 }
 
-function drawSpectrum(){
-  if (!running || !freqData) return;
-  const N = freqData.length;
-  const pts = [];
-  // 画面のx位置ごとに、対応する周波数範囲の最大値を取る
-  const x0 = Math.ceil(lx(F_MIN)), x1 = Math.floor(lx(F_MAX));
-  const sr = ctx.sampleRate, fftN = analyser.fftSize;
-  for (let x = x0; x <= x1; x++){
-    const fa = fx(x - 0.5), fb = fx(x + 0.5);
-    let i0 = Math.floor(fa * fftN / sr), i1 = Math.ceil(fb * fftN / sr);
-    i0 = Math.max(1, Math.min(N-1, i0)); i1 = Math.max(i0, Math.min(N-1, i1));
-    let m = -200;
-    if (i1 === i0){
-      // 低域はビンが粗いので隣接ビン間を補間
-      const pos = fa * fftN / sr; const j = Math.max(1, Math.min(N-2, Math.floor(pos))); const t = pos - j;
-      m = freqData[j] * (1-t) + freqData[j+1] * t;
-    } else {
-      for (let i = i0; i <= i1; i++) if (freqData[i] > m) m = freqData[i];
-    }
-    const f = fx(x);
-    pts.push([x, m + tiltDb(f)]);
-  }
-  // ピーク保持
-  if (!peakHold || peakHold.length !== pts.length) peakHold = pts.map(p => p[1]);
-  for (let i = 0; i < pts.length; i++){
-    peakHold[i] = Math.max(pts[i][1], peakHold[i] - 0.25);
-  }
-  // 塗り
-  const yb = H - PAD.b;
-  g.beginPath(); g.moveTo(pts[0][0], yb);
-  pts.forEach(p => g.lineTo(p[0], dy(p[1])));
-  g.lineTo(pts[pts.length-1][0], yb); g.closePath();
-  const grad = g.createLinearGradient(0, PAD.t, 0, yb);
-  grad.addColorStop(0, 'rgba(76,194,255,.55)'); grad.addColorStop(1, 'rgba(76,194,255,.05)');
-  g.fillStyle = grad; g.fill();
-  g.beginPath(); pts.forEach((p,i) => i ? g.lineTo(p[0], dy(p[1])) : g.moveTo(p[0], dy(p[1])));
-  g.strokeStyle = '#4cc2ff'; g.lineWidth = 1.6; g.stroke();
-  if ($('hold').checked){
-    g.beginPath(); pts.forEach((p,i) => i ? g.lineTo(p[0], dy(peakHold[i])) : g.moveTo(p[0], dy(peakHold[i])));
-    g.strokeStyle = 'rgba(255,184,77,.8)'; g.lineWidth = 1; g.stroke();
-  }
-  return pts;
-}
-
-function drawCursor(pts){
-  if (!cursor || mode !== 'detail') { $('roCur').textContent = '--'; return; }
-  const {x} = cursor;
-  if (x < PAD.l || x > W - PAD.r){ $('roCur').textContent = '--'; return; }
-  const f = fx(x);
-  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, H - PAD.b); g.stroke();
-  let txt = f >= 1000 ? (f/1000).toFixed(2) + ' kHz' : f.toFixed(0) + ' Hz';
-  txt += ' (' + noteName(f).replace(/ [+-]\d+¢/,'') + ')';
-  if (pts && running){
-    const idx = Math.max(0, Math.min(pts.length-1, Math.round(x) - pts[0][0]));
-    txt += ' / ' + pts[idx][1].toFixed(0) + ' dB';
-  }
-  $('roCur').textContent = txt;
-}
-
-function updateReadouts(){
-  if (mode !== 'detail' || !running) return;
-  // 50Hz〜12kHzの範囲でピーク探索(放物線補間)
-  const sr = ctx.sampleRate, N = analyser.fftSize;
-  const i0 = Math.max(2, Math.floor(50 * N / sr)), i1 = Math.min(freqData.length - 2, Math.ceil(12000 * N / sr));
-  let mi = i0, mv = -200;
-  for (let i = i0; i <= i1; i++){ if (freqData[i] > mv){ mv = freqData[i]; mi = i; } }
-  if (mv < -75){ $('roPeak').textContent = '--'; $('roNote').textContent = '--'; $('roDb').textContent = '--'; return; }
-  const a = freqData[mi-1], b = freqData[mi], c = freqData[mi+1];
-  const denom = (a - 2*b + c);
-  const p = denom !== 0 ? 0.5 * (a - c) / denom : 0;
-  const f = (mi + p) * sr / N;
-  $('roPeak').textContent = f >= 1000 ? (f/1000).toFixed(2) + ' kHz' : f.toFixed(1) + ' Hz';
-  $('roNote').textContent = noteName(f);
-  $('roDb').textContent = mv.toFixed(1) + ' dB';
-}
-
-function updateBands(){
-  if (!running){
-    bandEls.forEach(el => { el.querySelector('.fill').style.height = '0%'; el.querySelector('.db').textContent = '--'; el.querySelector('.flag').textContent=''; el.classList.remove('top'); });
-    focusIdx = -1; setFocus(-1);
-    return;
-  }
-  const fl = -90, ceil = -20;
-  let best = -1, bv = -999;
+function drawSpec(binHz){
+  const cv = $('cvSpec'); fit(cv); const g = cv.getContext('2d'), w = cv.width, h = cv.height, dpr = Math.min(window.devicePixelRatio||1,2);
+  g.fillStyle = '#0F2A46'; g.fillRect(0,0,w,h);
+  const padB = 18*dpr, ph = h - padB;
+  // 帯域の区切りと名前
+  g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'center';
   BANDS.forEach((b,i) => {
-    const v = bandLevel(b.lo, b.hi);
-    bandSmooth[i] = bandSmooth[i] < -110 ? v : bandSmooth[i] * 0.8 + v * 0.2;
-    if (bandSmooth[i] > bv){ bv = bandSmooth[i]; best = i; }
+    const x0 = xOfF(Math.max(b.lo,F_MIN), w), x1 = xOfF(Math.min(b.hi,F_MAX), w);
+    if (i%2===0){ g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x0,0,x1-x0,ph); }
+    g.fillStyle = 'rgba(201,214,228,.75)'; g.fillText(b.n, (x0+x1)/2, 13*dpr);
   });
-  const loud = bv > -75;
-  BANDS.forEach((b,i) => {
-    const el = bandEls[i];
-    const pct = Math.max(0, Math.min(1, (bandSmooth[i] - fl) / (ceil - fl))) * 100;
-    el.querySelector('.fill').style.height = pct + '%';
-    el.querySelector('.db').textContent = bandSmooth[i] < -110 ? '--' : bandSmooth[i].toFixed(0) + ' dB';
-    const isTop = loud && i === best;
-    el.classList.toggle('top', isTop);
-    el.classList.toggle('pin', i === pinned);
-    el.querySelector('.flag').textContent = i === pinned ? '固定中' : (isTop ? 'いちばん強い' : '');
+  // 周波数目盛り
+  g.fillStyle = 'rgba(201,214,228,.7)';
+  [[100,'100'],[300,'300'],[1000,'1k'],[3000,'3k'],[10000,'10k']].forEach(([f,t]) => {
+    const x = xOfF(f,w); g.fillRect(x, ph, 1, 4*dpr); g.fillText(t, x, h - 4*dpr);
   });
-  // 一番強い帯域が頻繁に切り替わらないよう、0.6秒以上続いたら更新
-  const now = performance.now();
-  const target = loud ? best : -1;
-  if (target !== focusIdx && now - focusSince > 600){ focusIdx = target; focusSince = now; }
-  else if (target === focusIdx){ focusSince = now; }
-  setFocus(pinned >= 0 ? pinned : focusIdx);
+  g.textAlign = 'left'; g.fillText('Hz', 4*dpr, h - 4*dpr);
+  // カーブ
+  const yOf = db => ph - (Math.max(S_MIN, Math.min(S_MAX, db)) - S_MIN)/(S_MAX - S_MIN) * (ph - 20*dpr);
+  g.beginPath();
+  for (let x=0; x<=w; x+=Math.max(1,dpr)){
+    const f0 = fOfX(x, w), f1 = fOfX(x+Math.max(1,dpr), w);
+    let i0 = Math.floor(f0/binHz), i1 = Math.max(i0, Math.floor(f1/binHz));
+    let m = -200; for (let i=i0;i<=i1 && i<freq.length;i++) if (freq[i] > m) m = freq[i];
+    const y = yOf(m); if (x===0) g.moveTo(x,y); else g.lineTo(x,y);
+  }
+  g.lineTo(w,ph); g.lineTo(0,ph); g.closePath();
+  const grd = g.createLinearGradient(0,0,0,ph); grd.addColorStop(0,'rgba(245,184,78,.85)'); grd.addColorStop(.5,'rgba(23,169,141,.7)'); grd.addColorStop(1,'rgba(46,118,182,.35)');
+  g.fillStyle = grd; g.fill();
+  g.strokeStyle = '#EAF2FB'; g.lineWidth = 1.2*dpr; g.stroke();
 }
 
-let lastFocusShown = -2;
-function setFocus(i){
-  if (i === lastFocusShown) return;
-  lastFocusShown = i;
-  if (i < 0){
-    $('focusTag').textContent = running ? '音が小さいです' : 'いま目立っている帯域';
-    $('focusName').textContent = running ? '音を大きくしてみてください' : '音を入れてください';
-    $('focusDesc').textContent = running ? 'マイクに近づくか、声を出してみてください。' : 'マイクで話す・歌う、または音声ファイルを再生すると、ここに説明が出ます。';
-    $('focusHint').textContent = '下の帯域をクリックすると、その帯域の説明を固定できます。';
-    return;
+function heat(v){ // v:0..1 → navy→blue→teal→amber→white
+  const st = [[15,42,70],[46,118,182],[23,169,141],[245,184,78],[255,255,255]];
+  const p = Math.max(0,Math.min(1,v))*(st.length-1), i = Math.min(st.length-2, Math.floor(p)), t = p - i;
+  return st[i].map((c,k) => Math.round(c + (st[i+1][k]-c)*t));
+}
+const HEAT = Array.from({length:256}, (_,i) => heat(i/255));
+let gramBuf = null;
+function drawGram(binHz){
+  const cv = $('cvGram'); fit(cv); const g = cv.getContext('2d'), w = cv.width, h = cv.height, dpr = Math.min(window.devicePixelRatio||1,2);
+  if (!gramBuf || gramBuf.width !== w || gramBuf.height !== h){
+    gramBuf = document.createElement('canvas'); gramBuf.width = w; gramBuf.height = h;
+    const bg = gramBuf.getContext('2d'); bg.fillStyle = '#0F2A46'; bg.fillRect(0,0,w,h);
   }
-  const b = BANDS[i];
-  $('focusTag').textContent = (pinned === i) ? '固定中の帯域' : 'いま目立っている帯域';
-  $('focusName').textContent = b.n + '(' + fmtHz(b.lo) + '〜' + fmtHz(b.hi) + ' Hz)';
-  $('focusDesc').textContent = b.desc;
-  $('focusHint').textContent = '目安: ' + b.hint;
+  const b = gramBuf.getContext('2d');
+  const step = Math.max(1, Math.round(2*dpr));
+  b.drawImage(gramBuf, step, 0, w - step, h, 0, 0, w - step, h);
+  const col = b.createImageData(step, h);
+  for (let y=0; y<h; y++){
+    const f0 = F_MIN*Math.pow(F_MAX/F_MIN, (h - y - 1)/h), f1 = F_MIN*Math.pow(F_MAX/F_MIN, (h - y)/h);
+    let i0 = Math.floor(f0/binHz), i1 = Math.max(i0, Math.floor(f1/binHz)), m = -200;
+    for (let i=i0;i<=i1 && i<freq.length;i++) if (freq[i] > m) m = freq[i];
+    const c = HEAT[Math.round(Math.max(0,Math.min(1,(m - S_MIN)/(S_MAX - S_MIN)))*255)];
+    for (let x=0;x<step;x++){ const o = (y*step + x)*4; col.data[o]=c[0]; col.data[o+1]=c[1]; col.data[o+2]=c[2]; col.data[o+3]=255; }
+  }
+  b.putImageData(col, w - step, 0);
+  // 表示用：スクロールする絵の上に、目盛りの文字を毎回かき直す（文字は流れない）
+  g.drawImage(gramBuf, 0, 0);
+  g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'left';
+  [[100,'100Hz'],[1000,'1k'],[5000,'5k'],[10000,'10k']].forEach(([f,t]) => {
+    const y = h - Math.log(f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
+    g.fillStyle = 'rgba(15,42,70,.75)'; g.fillRect(0, y - 7*dpr, 40*dpr, 14*dpr);
+    g.fillStyle = '#C9D6E4'; g.fillText(t, 3*dpr, y + 3.5*dpr);
+  });
+  g.textAlign = 'right'; g.fillStyle = 'rgba(201,214,228,.8)'; g.fillText('← 時間', w - 4*dpr, h - 5*dpr);
 }
 
-canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); cursor = {x: e.clientX - r.left, y: e.clientY - r.top}; });
-canvas.addEventListener('mouseleave', () => { cursor = null; });
-
-/* ---------- ループ ---------- */
-function frame(){
-  requestAnimationFrame(frame);
-  if (!W) resize();
-  if (running && analyser){
-    analyser.getFloatFrequencyData(freqData);
-  }
-  drawGrid();
-  const pts = drawSpectrum();
-  drawCursor(pts);
-  updateReadouts();
-  updateBands();
-  if (!running){
-    g.fillStyle = '#7e90a5'; g.font = '15px sans-serif'; g.textAlign = 'center';
-    g.fillText('「マイクで測る」または「音声ファイルで測る」を押してください', W/2, H/2);
-  }
+function updateBands(binHz, pkDb){
+  const vals = BANDS.map((b,i) => {
+    const i0 = Math.max(1, Math.floor(b.lo/binHz)), i1 = Math.min(freq.length-1, Math.ceil(b.hi/binHz));
+    let p = 0; for (let k=i0;k<=i1;k++) p += Math.pow(10, freq[k]/10);
+    const db = 10*Math.log10(p + 1e-20);
+    bandSmooth[i] = bandSmooth[i]*0.8 + db*0.2;
+    return bandSmooth[i];
+  });
+  const active = pkDb > -45;
+  let top = -1, topV = -Infinity;
+  vals.forEach((v,i) => { if (v > topV){ topV = v; top = i; } });
+  const ref = Math.max(...vals);
+  vals.forEach((v,i) => {
+    const li = $('b'+i), w = Math.max(0, Math.min(100, (v - (ref - 40))/40*100));
+    li.querySelector('.bf').style.width = (active ? w : 0) + '%';
+    li.querySelector('.bd').textContent = active ? Math.round(v - ref) + 'dB' : '—';
+    li.classList.toggle('top', active && i === top);
+  });
+  if (active && top >= 0){ $('nowName').textContent = BANDS[top].n + '（' + BANDS[top].s + '）'; $('nowDesc').textContent = BANDS[top].d; }
+  else { $('nowName').textContent = '—'; $('nowDesc').textContent = '声を出すと表示されます'; }
 }
-resize();
-frame();
 
-/* テスト用フック */
-window.__analyzer = { get running(){return running;}, bandSmooth, setMode:m => document.querySelector('#modeSeg button[data-mode="'+m+'"]').click() };
+function drawWave(){
+  const cv = $('cvWave'); fit(cv); const g = cv.getContext('2d'), w = cv.width, h = cv.height, dpr = Math.min(window.devicePixelRatio||1,2);
+  g.fillStyle = '#0F2A46'; g.fillRect(0,0,w,h);
+  const mid = h/2, amp = h/2 - 6*dpr;
+  g.fillStyle = 'rgba(224,104,92,.9)'; g.fillRect(0, mid - amp - 1*dpr, w, 2*dpr); g.fillRect(0, mid + amp - 1*dpr, w, 2*dpr);
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, mid, w, 1);
+  g.beginPath(); g.strokeStyle = '#17A98D'; g.lineWidth = 1.5*dpr;
+  for (let x=0; x<w; x++){
+    const i = Math.floor(x / w * tbuf.length), y = mid - Math.max(-1, Math.min(1, tbuf[i])) * amp;
+    if (x===0) g.moveTo(x,y); else g.lineTo(x,y);
+  }
+  g.stroke();
+  g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.fillStyle = '#F2B8B1'; g.textAlign = 'right';
+  g.fillText('ここを超えると音割れ', w - 4*dpr, mid - amp + 12*dpr);
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && stream) { /* 端末によってはバックグラウンドで止まる */ } });
 })();
 </script>
 </body>
