@@ -115,6 +115,11 @@ header .t{font-weight:900;font-size:15px}
 .bands li.top .bf{background:var(--amber)}
 .bands li.top .bn::after{content:" ← いま一番強い";font-size:10.5px;color:var(--amber-ink)}
 .bands li .bd{font-size:11px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.gpause{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.gpause .btn{padding:9px 16px;font-size:14px}
+.gpause .btn.paused{background:var(--amber);color:var(--navy-2)}
+.gptx{flex:1;min-width:160px;font-size:12px;color:var(--dim);line-height:1.5}
+.cv.frozen{outline:3px solid var(--amber);outline-offset:-3px;cursor:crosshair;touch-action:none}
 .gramlegend{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--dim)}
 .gramlegend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#0F2A46,#2E76B6,#17A98D,#F5B84E,#FFFFFF)}
 
@@ -235,6 +240,10 @@ footer a{color:var(--blue);text-decoration:underline;font-weight:700}
       <button class="on" data-v="spec">スペクトラム</button>
       <button data-v="gram">スペクトログラム（時間の流れ）</button>
     </div>
+    <div class="gpause">
+      <button class="btn navy" id="btnGPause">⏸ グラフを止める</button>
+      <span class="gptx" id="gpTx">止めると、その瞬間の声の高さがグラフに残ります</span>
+    </div>
     <div class="seg" id="resSeg" style="margin-top:-2px">
       <span style="font-size:12px;font-weight:700;color:var(--dim);align-self:center">細かさ：</span>
       <button data-r="8192">ふつう</button>
@@ -311,6 +320,7 @@ let view = 'spec';
 let fftRes = 16384;
 let bandSmooth = BANDS.map(()=> -100);
 let pitchHist = [];
+let graphFrozen = false, frozenPitch = null, lastValidPitch = null, gCursor = null, lastBinHz = 1;
 let curPitch = null; // {f, sci, jp} いま出している音（グラフに重ねる用）
 
 // ===== メーター目盛り =====
@@ -390,7 +400,7 @@ function stopStream(){
   if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
 }
 function stop(){
-  cancelAnimationFrame(raf); stopStream();
+  cancelAnimationFrame(raf); stopStream(); if (graphFrozen) setGraphFrozen(false);
   $('btnStart').hidden = false; $('btnFreeze').hidden = true; $('btnStop').hidden = true; $('liveTag').hidden = true;
   setJudge('', '停止中', 'マイクはオフです');
   track('mix_live_mic_off');
@@ -415,11 +425,40 @@ $('btnFreeze').addEventListener('click', () => {
 });
 $('devSel').addEventListener('change', e => { start(e.target.value); track('mix_live_device_change'); });
 $('btnReset').addEventListener('click', () => { maxDb = -Infinity; clipCount = 0; $('sMax').textContent = '—'; $('sClip').textContent = '0'; $('sClip').classList.remove('bad'); });
+function redrawFrozen(){
+  if (!an) return;
+  if (view === 'spec') drawSpec(lastBinHz); else { fit($('cvGram')); renderGram(); }
+}
+function setGraphFrozen(on){
+  graphFrozen = on; gCursor = null;
+  if (on){
+    const now = performance.now();
+    frozenPitch = (lastValidPitch && now - lastValidPitch.t < 1200) ? lastValidPitch : null;
+  }
+  const b = $('btnGPause');
+  b.textContent = on ? '▶ 動かす' : '⏸ グラフを止める'; b.classList.toggle('paused', on);
+  $('gpTx').textContent = on ? 'グラフを指でなぞる（クリックする）と、その場所の高さが出ます' : '止めると、その瞬間の声の高さがグラフに残ります';
+  $('wrapSpec').classList.toggle('frozen', on); $('wrapGram').classList.toggle('frozen', on);
+  redrawFrozen();
+  track('mix_live_graph_pause',{on, view, pitch: frozenPitch ? frozenPitch.sci : 'none'});
+}
+$('btnGPause').addEventListener('click', () => { if (an) setGraphFrozen(!graphFrozen); });
+['cvSpec','cvGram'].forEach(id => {
+  const cv = $(id);
+  const pick = e => {
+    if (!graphFrozen) return;
+    const r = cv.getBoundingClientRect();
+    gCursor = { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+    redrawFrozen(); e.preventDefault();
+  };
+  cv.addEventListener('pointerdown', e => { pick(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') pick(e); });
+});
 $('resSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   fftRes = +b.dataset.r;
   [...$('resSeg').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x === b));
-  if (an){ an.fftSize = fftRes; freq = new Float32Array(an.frequencyBinCount); }
+  if (an){ if (graphFrozen) setGraphFrozen(false); an.fftSize = fftRes; freq = new Float32Array(an.frequencyBinCount); }
   track('mix_live_resolution',{fft:fftRes});
 });
 $('viewSeg').addEventListener('click', e => {
@@ -427,6 +466,7 @@ $('viewSeg').addEventListener('click', e => {
   view = b.dataset.v;
   [...$('viewSeg').children].forEach(x => x.classList.toggle('on', x === b));
   $('wrapSpec').hidden = view !== 'spec'; $('wrapGram').hidden = view !== 'gram'; $('gramLegend').hidden = view !== 'gram';
+  if (graphFrozen){ gCursor = null; setTimeout(redrawFrozen, 0); }
   $('specNote').textContent = view === 'spec' ? '左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。オレンジの点線が、いま出している声の高さです。' : '右から左へ時間が流れます。下が低い音、上が高い音。明るいほど強い音です。白い線が、声の高さの動きです。';
   track('mix_live_view',{view});
 });
@@ -532,10 +572,12 @@ function loop(now){
   noiseTick(rms, pkDb);
 
   // 周波数
-  an.getFloatFrequencyData(freq);
   const binHz = sr / an.fftSize;
-  if (view === 'spec') drawSpec(binHz); else drawGram(binHz);
-  updateBands(binHz, pkDb);
+  if (!graphFrozen){
+    an.getFloatFrequencyData(freq); lastBinHz = binHz;
+    if (view === 'spec') drawSpec(binHz); else drawGram(binHz);
+    updateBands(binHz, pkDb);
+  }
 
   drawWave();
 
@@ -550,6 +592,7 @@ function loop(now){
       const sorted = [...pitchHist].sort((a,b)=>a-b), f = sorted[Math.floor(sorted.length/2)];
       const ni = noteInfo(f);
       curPitch = {f, sci:ni.sci, jp:ni.jp};
+      lastValidPitch = {...curPitch, t: now};
       $('pNote').innerHTML = ni.sci + '<small>' + ni.jp + '　' + f.toFixed(1) + ' Hz</small>';
       $('pDot').style.left = (50 + Math.max(-50, Math.min(50, ni.cents))) + '%';
       $('pCt').textContent = Math.abs(ni.cents) <= 10 ? 'ぴったり！（' + (ni.cents>=0?'+':'') + ni.cents + ' セント）' : (ni.cents < 0 ? '少し低め（' : '少し高め（+') + ni.cents + ' セント）';
@@ -590,19 +633,37 @@ function drawSpec(binHz){
   g.strokeStyle = '#EAF2FB'; g.lineWidth = 1.2*dpr; g.stroke();
   drawPitchMark(g, w, ph, dpr);
 }
-function pitchLabel(){ return curPitch.sci + '（' + curPitch.jp + '）' + Math.round(curPitch.f) + 'Hz'; }
-function drawPitchMark(g, w, ph, dpr){
-  if (!curPitch) return;
-  const x = xOfF(curPitch.f, w);
-  g.save();
-  g.setLineDash([5*dpr, 4*dpr]); g.strokeStyle = '#F5B84E'; g.lineWidth = 2*dpr;
-  g.beginPath(); g.moveTo(x, 20*dpr); g.lineTo(x, ph); g.stroke();
-  g.setLineDash([]);
+const shownPitch = () => graphFrozen ? frozenPitch : curPitch;
+function pitchLabel(p){ return (graphFrozen ? '⏸ ' : '🎤 ') + p.sci + '（' + p.jp + '）' + Math.round(p.f) + 'Hz'; }
+function tagBox(g, t, x, y, dpr, bg, fg){ // 角丸ラベル（xは左端・はみ出し調整済み）
   g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
-  const t = '🎤 ' + pitchLabel(), tw = g.measureText(t).width + 14*dpr, bh = 22*dpr;
-  const bx = Math.max(2*dpr, Math.min(w - tw - 2*dpr, x - tw/2)), by = 22*dpr;
-  g.fillStyle = '#F5B84E'; g.beginPath(); (g.roundRect ? g.roundRect(bx, by, tw, bh, 6*dpr) : g.rect(bx, by, tw, bh)); g.fill();
-  g.fillStyle = '#0F2A46'; g.textAlign = 'left'; g.fillText(t, bx + 7*dpr, by + 15.5*dpr);
+  const tw = g.measureText(t).width + 14*dpr, bh = 22*dpr, w = g.canvas.width, h = g.canvas.height;
+  const bx = Math.max(2*dpr, Math.min(w - tw - 2*dpr, x)), by = Math.max(2*dpr, Math.min(h - bh - 2*dpr, y));
+  g.fillStyle = bg; g.beginPath(); (g.roundRect ? g.roundRect(bx, by, tw, bh, 6*dpr) : g.rect(bx, by, tw, bh)); g.fill();
+  g.fillStyle = fg; g.textAlign = 'left'; g.fillText(t, bx + 7*dpr, by + 15.5*dpr);
+  return tw;
+}
+function cursorLabel(f){ const ni = noteInfo(f); return '👆 ' + (f >= 1000 ? (f/1000).toFixed(2)+'kHz' : Math.round(f)+'Hz') + '（' + ni.sci + '／' + ni.jp + '）'; }
+function drawPitchMark(g, w, ph, dpr){
+  const p = shownPitch();
+  g.save();
+  if (p){
+    const x = xOfF(p.f, w);
+    g.setLineDash([5*dpr, 4*dpr]); g.strokeStyle = '#F5B84E'; g.lineWidth = 2*dpr;
+    g.beginPath(); g.moveTo(x, 20*dpr); g.lineTo(x, ph); g.stroke(); g.setLineDash([]);
+    g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
+    const t = pitchLabel(p), tw = g.measureText(t).width + 14*dpr;
+    tagBox(g, t, x - tw/2, 22*dpr, dpr, '#F5B84E', '#0F2A46');
+  } else if (graphFrozen){
+    tagBox(g, '⏸ 止めた瞬間：声の高さは測れていません', 0, 22*dpr, dpr, '#F5B84E', '#0F2A46');
+  }
+  if (graphFrozen && gCursor){
+    const x = gCursor.x, f = fOfX(x, w);
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 1.5*dpr; g.beginPath(); g.moveTo(x, 20*dpr); g.lineTo(x, ph); g.stroke();
+    g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
+    const t = cursorLabel(f), tw = g.measureText(t).width + 14*dpr;
+    tagBox(g, t, x - tw/2, 50*dpr, dpr, '#FFFFFF', '#0F2A46');
+  }
   g.restore();
 }
 
@@ -634,7 +695,12 @@ function drawGram(binHz){
     const py = h - Math.log(curPitch.f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
     b.fillStyle = '#FFFFFF'; b.fillRect(w - step, py - 1.5*dpr, step, 3*dpr);
   }
-  // 表示用：スクロールする絵の上に、目盛りの文字を毎回かき直す（文字は流れない）
+  renderGram();
+}
+function renderGram(){
+  const cv = $('cvGram'); if (!gramBuf) return;
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height, dpr = Math.min(window.devicePixelRatio||1,2);
+  // スクロールする絵の上に、目盛りやラベルを毎回かき直す（文字は流れない）
   g.drawImage(gramBuf, 0, 0);
   g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'left';
   [[100,'100Hz'],[1000,'1k'],[5000,'5k'],[10000,'10k']].forEach(([f,t]) => {
@@ -642,14 +708,22 @@ function drawGram(binHz){
     g.fillStyle = 'rgba(15,42,70,.75)'; g.fillRect(0, y - 7*dpr, 40*dpr, 14*dpr);
     g.fillStyle = '#C9D6E4'; g.fillText(t, 3*dpr, y + 3.5*dpr);
   });
-  g.textAlign = 'right'; g.fillStyle = 'rgba(201,214,228,.8)'; g.fillText('← 時間', w - 4*dpr, h - 5*dpr);
-  if (curPitch){
-    g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
-    const t = '🎤 ' + pitchLabel(), tw = g.measureText(t).width + 14*dpr, bh = 22*dpr;
-    const py = h - Math.log(curPitch.f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
-    const by = Math.max(2*dpr, Math.min(h - bh - 2*dpr, py - bh - 6*dpr)), bx = w - tw - 6*dpr;
-    g.fillStyle = '#F5B84E'; g.beginPath(); (g.roundRect ? g.roundRect(bx, by, tw, bh, 6*dpr) : g.rect(bx, by, tw, bh)); g.fill();
-    g.fillStyle = '#0F2A46'; g.textAlign = 'left'; g.fillText(t, bx + 7*dpr, by + 15.5*dpr);
+  g.textAlign = 'right'; g.fillStyle = 'rgba(201,214,228,.8)'; g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.fillText('← 時間', w - 4*dpr, h - 5*dpr);
+  const yOf = f => h - Math.log(f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
+  const p = shownPitch();
+  g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
+  if (p){
+    const t = pitchLabel(p), tw = g.measureText(t).width + 14*dpr;
+    tagBox(g, t, w - tw - 6*dpr, yOf(p.f) - 28*dpr, dpr, '#F5B84E', '#0F2A46');
+  } else if (graphFrozen){
+    const t = '⏸ 止めた瞬間：声の高さは測れていません', tw = g.measureText(t).width + 14*dpr;
+    tagBox(g, t, w - tw - 6*dpr, 4*dpr, dpr, '#F5B84E', '#0F2A46');
+  }
+  if (graphFrozen && gCursor){
+    const y = gCursor.y, f = F_MIN*Math.pow(F_MAX/F_MIN, (h - y)/h);
+    g.strokeStyle = '#FFFFFF'; g.lineWidth = 1.5*dpr; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    const t = cursorLabel(f), tw = g.measureText(t).width + 14*dpr;
+    tagBox(g, t, gCursor.x - tw/2, y + 6*dpr, dpr, '#FFFFFF', '#0F2A46');
   }
 }
 
