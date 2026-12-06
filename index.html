@@ -290,6 +290,11 @@ transform:translateY(110%); transition:transform .25s ease;}
 <span class="ti-desc">声のあとに伸びる「響きのしっぽ」を、波形で見ながら調整。リバーブとディレイで、声に空間をつける感覚を体験できます。</span>
 <span class="ti-go">空間系を体験する →</span>
 </a>
+<a class="tool-item js-live" data-pos="mix_experience" href="analyzer/">
+<span class="ti-name">リアルタイム音声アナライザー🆕</span>
+<span class="ti-desc">マイクに入った音を、その場で見える化。録音レベル・音割れ・背景ノイズ・周波数のバランス・音程を、声を出しながら確認できます。</span>
+<span class="ti-go">アナライザーを使う →</span>
+</a>
 </div>
 <a class="price-jump js-pricejump" href="#price">料金・納期を見る ↓</a>
 </div>
@@ -465,6 +470,9 @@ a.addEventListener('click', () => track('mix_pricejump_click', { position: 'try_
 });
 document.querySelectorAll('.js-space').forEach((a) => {
 a.addEventListener('click', () => track('mix_space_click', { position: a.dataset.pos }));
+});
+document.querySelectorAll('.js-live').forEach((a) => {
+a.addEventListener('click', () => track('mix_live_click', { position: a.dataset.pos }));
 });
 document.querySelectorAll('.js-checker').forEach((a) => {
 a.addEventListener('click', () => track('mix_checker_click', { position: a.dataset.pos }));
