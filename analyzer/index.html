@@ -212,9 +212,24 @@ footer a{color:var(--blue);text-decoration:underline;font-weight:700}
     <div class="nres" id="nRes"></div>
   </section>
 
-  <!-- 周波数 -->
+  <!-- 音程 -->
   <section class="card">
     <div class="step">CHECK 3</div>
+    <h2>音程（いま出している音の高さ）</h2>
+    <div class="pitch">
+      <div class="big" id="pNote">—<small id="pHz">&nbsp;</small></div>
+      <div class="cents">
+        <div class="track"><div class="mid"></div><div class="dot" id="pDot"></div></div>
+        <div class="lab"><span>低め −50</span><span>ぴったり</span><span>+50 高め</span></div>
+        <div class="ct" id="pCt">ロングトーンで声を出してみてください</div>
+      </div>
+    </div>
+    <p class="note">「hiA」などはカラオケでよく使う呼び方です（hiA = A4 = 440Hz）。1つの声を伸ばしたときに安定して表示されます。</p>
+  </section>
+
+  <!-- 周波数 -->
+  <section class="card">
+    <div class="step">CHECK 4</div>
     <h2>周波数のバランス（声のどこが強いか）</h2>
     <div class="seg" id="viewSeg">
       <button class="on" data-v="spec">スペクトラム</button>
@@ -233,21 +248,6 @@ footer a{color:var(--blue);text-decoration:underline;font-weight:700}
     <p class="note" id="specNote">左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。オレンジの点線が、いま出している声の高さです。</p>
     <div class="now"><span class="tg">いま一番強い</span><div><b id="nowName">—</b><p id="nowDesc">声を出すと表示されます</p></div></div>
     <ul class="bands" id="bands"></ul>
-  </section>
-
-  <!-- 音程 -->
-  <section class="card">
-    <div class="step">CHECK 4</div>
-    <h2>音程（いま出している音の高さ）</h2>
-    <div class="pitch">
-      <div class="big" id="pNote">—<small id="pHz">&nbsp;</small></div>
-      <div class="cents">
-        <div class="track"><div class="mid"></div><div class="dot" id="pDot"></div></div>
-        <div class="lab"><span>低め −50</span><span>ぴったり</span><span>+50 高め</span></div>
-        <div class="ct" id="pCt">ロングトーンで声を出してみてください</div>
-      </div>
-    </div>
-    <p class="note">「hiA」などはカラオケでよく使う呼び方です（hiA = A4 = 440Hz）。1つの声を伸ばしたときに安定して表示されます。</p>
   </section>
 
   <!-- 波形 -->
