@@ -220,10 +220,17 @@ footer a{color:var(--blue);text-decoration:underline;font-weight:700}
       <button class="on" data-v="spec">スペクトラム</button>
       <button data-v="gram">スペクトログラム（時間の流れ）</button>
     </div>
+    <div class="seg" id="resSeg" style="margin-top:-2px">
+      <span style="font-size:12px;font-weight:700;color:var(--dim);align-self:center">細かさ：</span>
+      <button data-r="8192">ふつう</button>
+      <button data-r="16384" class="on">細かい</button>
+      <button data-r="32768">最高</button>
+    </div>
     <div class="cv" id="wrapSpec"><canvas id="cvSpec"></canvas></div>
     <div class="cv" id="wrapGram" hidden><canvas id="cvGram"></canvas></div>
     <div class="gramlegend" id="gramLegend" hidden><span>弱い</span><i></i><span>強い</span></div>
-    <p class="note" id="specNote">左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。</p>
+    <p class="note">※ 細かくするほど山が鋭く見えますが、動きへの反応は少しゆっくりになります。</p>
+    <p class="note" id="specNote">左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。オレンジの点線が、いま出している声の高さです。</p>
     <div class="now"><span class="tg">いま一番強い</span><div><b id="nowName">—</b><p id="nowDesc">声を出すと表示されます</p></div></div>
     <ul class="bands" id="bands"></ul>
   </section>
@@ -301,8 +308,10 @@ let holdDb = -Infinity, holdT = 0, maxDb = -Infinity, clipCount = 0, clipLatch =
 let lastJudgeT = 0, recentPeaks = [];
 let noiseRun = null;
 let view = 'spec';
+let fftRes = 16384;
 let bandSmooth = BANDS.map(()=> -100);
 let pitchHist = [];
+let curPitch = null; // {f, sci, jp} いま出している音（グラフに重ねる用）
 
 // ===== メーター目盛り =====
 const pct = db => Math.max(0, Math.min(100, (db - DB_MIN) / (DB_MAX - DB_MIN) * 100));
@@ -329,6 +338,18 @@ function fit(cv){
   if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; return true; }
   return false;
 }
+// 周波数fのdB値：ビンが粗い所は隣のビンとなめらかにつなぎ、細かい所は範囲の最大値をとる
+function dbAt(f0, f1, binHz){
+  const a = f0/binHz, b = f1/binHz;
+  if (b - a < 1){
+    const c = (a + b)/2, i = Math.floor(c), t = c - i;
+    const p0 = freq[Math.max(0,i-1)], p1 = freq[i], p2 = freq[Math.min(freq.length-1,i+1)], p3 = freq[Math.min(freq.length-1,i+2)];
+    // Catmull-Rom 補間（山の形を角ばらせない）
+    return 0.5*((2*p1) + (-p0+p2)*t + (2*p0-5*p1+4*p2-p3)*t*t + (-p0+3*p1-3*p2+p3)*t*t*t);
+  }
+  let m = -200; for (let i=Math.floor(a); i<=Math.ceil(b) && i<freq.length; i++) if (freq[i] > m) m = freq[i];
+  return m;
+}
 const xOfF = (f,w) => Math.log(f/F_MIN)/Math.log(F_MAX/F_MIN)*w;
 const fOfX = (x,w) => F_MIN*Math.pow(F_MAX/F_MIN, x/w);
 
@@ -351,8 +372,8 @@ async function start(deviceId){
     return;
   }
   src = ctx.createMediaStreamSource(stream);
-  an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6; an.minDecibels = -110; an.maxDecibels = -10;
-  anT = ctx.createAnalyser(); anT.fftSize = 2048; anT.smoothingTimeConstant = 0;
+  an = ctx.createAnalyser(); an.fftSize = fftRes; an.smoothingTimeConstant = 0.5; an.minDecibels = -110; an.maxDecibels = -10;
+  anT = ctx.createAnalyser(); anT.fftSize = 4096; anT.smoothingTimeConstant = 0;
   src.connect(an); src.connect(anT);   // 出力(スピーカー)にはつながない＝ハウリングしない
   freq = new Float32Array(an.frequencyBinCount);
   tbuf = new Float32Array(anT.fftSize);
@@ -394,12 +415,19 @@ $('btnFreeze').addEventListener('click', () => {
 });
 $('devSel').addEventListener('change', e => { start(e.target.value); track('mix_live_device_change'); });
 $('btnReset').addEventListener('click', () => { maxDb = -Infinity; clipCount = 0; $('sMax').textContent = '—'; $('sClip').textContent = '0'; $('sClip').classList.remove('bad'); });
+$('resSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fftRes = +b.dataset.r;
+  [...$('resSeg').querySelectorAll('button')].forEach(x => x.classList.toggle('on', x === b));
+  if (an){ an.fftSize = fftRes; freq = new Float32Array(an.frequencyBinCount); }
+  track('mix_live_resolution',{fft:fftRes});
+});
 $('viewSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v;
   [...$('viewSeg').children].forEach(x => x.classList.toggle('on', x === b));
   $('wrapSpec').hidden = view !== 'spec'; $('wrapGram').hidden = view !== 'gram'; $('gramLegend').hidden = view !== 'gram';
-  $('specNote').textContent = view === 'spec' ? '左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。' : '右から左へ時間が流れます。下が低い音、上が高い音。明るいほど強い音です。';
+  $('specNote').textContent = view === 'spec' ? '左が低い音、右が高い音。山が高いほど、その高さの音が強く入っています。オレンジの点線が、いま出している声の高さです。' : '右から左へ時間が流れます。下が低い音、上が高い音。明るいほど強い音です。白い線が、声の高さの動きです。';
   track('mix_live_view',{view});
 });
 
@@ -521,11 +549,12 @@ function loop(now){
       pitchHist.push(p.f); if (pitchHist.length > 5) pitchHist.shift();
       const sorted = [...pitchHist].sort((a,b)=>a-b), f = sorted[Math.floor(sorted.length/2)];
       const ni = noteInfo(f);
+      curPitch = {f, sci:ni.sci, jp:ni.jp};
       $('pNote').innerHTML = ni.sci + '<small>' + ni.jp + '　' + f.toFixed(1) + ' Hz</small>';
       $('pDot').style.left = (50 + Math.max(-50, Math.min(50, ni.cents))) + '%';
       $('pCt').textContent = Math.abs(ni.cents) <= 10 ? 'ぴったり！（' + (ni.cents>=0?'+':'') + ni.cents + ' セント）' : (ni.cents < 0 ? '少し低め（' : '少し高め（+') + ni.cents + ' セント）';
     } else if (pitchHist.length){
-      pitchHist = [];
+      pitchHist = []; curPitch = null;
       $('pNote').innerHTML = '—<small>&nbsp;</small>'; $('pDot').style.left = '50%';
       $('pCt').textContent = 'ロングトーンで声を出してみてください';
     }
@@ -552,16 +581,29 @@ function drawSpec(binHz){
   // カーブ
   const yOf = db => ph - (Math.max(S_MIN, Math.min(S_MAX, db)) - S_MIN)/(S_MAX - S_MIN) * (ph - 20*dpr);
   g.beginPath();
-  for (let x=0; x<=w; x+=Math.max(1,dpr)){
-    const f0 = fOfX(x, w), f1 = fOfX(x+Math.max(1,dpr), w);
-    let i0 = Math.floor(f0/binHz), i1 = Math.max(i0, Math.floor(f1/binHz));
-    let m = -200; for (let i=i0;i<=i1 && i<freq.length;i++) if (freq[i] > m) m = freq[i];
-    const y = yOf(m); if (x===0) g.moveTo(x,y); else g.lineTo(x,y);
+  for (let x=0; x<=w; x++){
+    const y = yOf(dbAt(fOfX(x, w), fOfX(x+1, w), binHz)); if (x===0) g.moveTo(x,y); else g.lineTo(x,y);
   }
   g.lineTo(w,ph); g.lineTo(0,ph); g.closePath();
   const grd = g.createLinearGradient(0,0,0,ph); grd.addColorStop(0,'rgba(245,184,78,.85)'); grd.addColorStop(.5,'rgba(23,169,141,.7)'); grd.addColorStop(1,'rgba(46,118,182,.35)');
   g.fillStyle = grd; g.fill();
   g.strokeStyle = '#EAF2FB'; g.lineWidth = 1.2*dpr; g.stroke();
+  drawPitchMark(g, w, ph, dpr);
+}
+function pitchLabel(){ return curPitch.sci + '（' + curPitch.jp + '）' + Math.round(curPitch.f) + 'Hz'; }
+function drawPitchMark(g, w, ph, dpr){
+  if (!curPitch) return;
+  const x = xOfF(curPitch.f, w);
+  g.save();
+  g.setLineDash([5*dpr, 4*dpr]); g.strokeStyle = '#F5B84E'; g.lineWidth = 2*dpr;
+  g.beginPath(); g.moveTo(x, 20*dpr); g.lineTo(x, ph); g.stroke();
+  g.setLineDash([]);
+  g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
+  const t = '🎤 ' + pitchLabel(), tw = g.measureText(t).width + 14*dpr, bh = 22*dpr;
+  const bx = Math.max(2*dpr, Math.min(w - tw - 2*dpr, x - tw/2)), by = 22*dpr;
+  g.fillStyle = '#F5B84E'; g.beginPath(); (g.roundRect ? g.roundRect(bx, by, tw, bh, 6*dpr) : g.rect(bx, by, tw, bh)); g.fill();
+  g.fillStyle = '#0F2A46'; g.textAlign = 'left'; g.fillText(t, bx + 7*dpr, by + 15.5*dpr);
+  g.restore();
 }
 
 function heat(v){ // v:0..1 → navy→blue→teal→amber→white
@@ -583,12 +625,15 @@ function drawGram(binHz){
   const col = b.createImageData(step, h);
   for (let y=0; y<h; y++){
     const f0 = F_MIN*Math.pow(F_MAX/F_MIN, (h - y - 1)/h), f1 = F_MIN*Math.pow(F_MAX/F_MIN, (h - y)/h);
-    let i0 = Math.floor(f0/binHz), i1 = Math.max(i0, Math.floor(f1/binHz)), m = -200;
-    for (let i=i0;i<=i1 && i<freq.length;i++) if (freq[i] > m) m = freq[i];
+    const m = dbAt(f0, f1, binHz);
     const c = HEAT[Math.round(Math.max(0,Math.min(1,(m - S_MIN)/(S_MAX - S_MIN)))*255)];
     for (let x=0;x<step;x++){ const o = (y*step + x)*4; col.data[o]=c[0]; col.data[o+1]=c[1]; col.data[o+2]=c[2]; col.data[o+3]=255; }
   }
   b.putImageData(col, w - step, 0);
+  if (curPitch){ // 声の高さの軌跡（白い点）を時間の流れに残す
+    const py = h - Math.log(curPitch.f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
+    b.fillStyle = '#FFFFFF'; b.fillRect(w - step, py - 1.5*dpr, step, 3*dpr);
+  }
   // 表示用：スクロールする絵の上に、目盛りの文字を毎回かき直す（文字は流れない）
   g.drawImage(gramBuf, 0, 0);
   g.font = (10*dpr)+'px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'left';
@@ -598,6 +643,14 @@ function drawGram(binHz){
     g.fillStyle = '#C9D6E4'; g.fillText(t, 3*dpr, y + 3.5*dpr);
   });
   g.textAlign = 'right'; g.fillStyle = 'rgba(201,214,228,.8)'; g.fillText('← 時間', w - 4*dpr, h - 5*dpr);
+  if (curPitch){
+    g.font = '900 ' + (13*dpr) + 'px "Zen Kaku Gothic New",sans-serif';
+    const t = '🎤 ' + pitchLabel(), tw = g.measureText(t).width + 14*dpr, bh = 22*dpr;
+    const py = h - Math.log(curPitch.f/F_MIN)/Math.log(F_MAX/F_MIN)*h;
+    const by = Math.max(2*dpr, Math.min(h - bh - 2*dpr, py - bh - 6*dpr)), bx = w - tw - 6*dpr;
+    g.fillStyle = '#F5B84E'; g.beginPath(); (g.roundRect ? g.roundRect(bx, by, tw, bh, 6*dpr) : g.rect(bx, by, tw, bh)); g.fill();
+    g.fillStyle = '#0F2A46'; g.textAlign = 'left'; g.fillText(t, bx + 7*dpr, by + 15.5*dpr);
+  }
 }
 
 function updateBands(binHz, pkDb){
@@ -628,9 +681,18 @@ function drawWave(){
   const mid = h/2, amp = h/2 - 6*dpr;
   g.fillStyle = 'rgba(224,104,92,.9)'; g.fillRect(0, mid - amp - 1*dpr, w, 2*dpr); g.fillRect(0, mid + amp - 1*dpr, w, 2*dpr);
   g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, mid, w, 1);
-  g.beginPath(); g.strokeStyle = '#17A98D'; g.lineWidth = 1.5*dpr;
+  // 波が左右に流れて見づらくならないよう、上向きに0を横切る点にそろえる（オシロスコープのトリガー）
+  const span = Math.floor(tbuf.length/2);
+  let st = 0;
+  for (let i=1; i<tbuf.length - span; i++){ if (tbuf[i-1] < 0 && tbuf[i] >= 0){ st = i; break; } }
+  const spp = span / w; // 1ピクセルあたりのサンプル数
+  g.fillStyle = 'rgba(23,169,141,.55)'; g.strokeStyle = '#3FD3B5'; g.lineWidth = 1.2*dpr;
+  g.beginPath();
   for (let x=0; x<w; x++){
-    const i = Math.floor(x / w * tbuf.length), y = mid - Math.max(-1, Math.min(1, tbuf[i])) * amp;
+    const i0 = st + Math.floor(x*spp), i1 = Math.max(i0+1, st + Math.floor((x+1)*spp));
+    let mn = 1, mx = -1; for (let i=i0;i<i1;i++){ const v = tbuf[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    g.fillRect(x, mid - Math.min(1,mx)*amp, 1, Math.max(1, (Math.min(1,mx) - Math.max(-1,mn))*amp));
+    const y = mid - Math.max(-1, Math.min(1, tbuf[i0]))*amp;
     if (x===0) g.moveTo(x,y); else g.lineTo(x,y);
   }
   g.stroke();
