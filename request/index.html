@@ -48,7 +48,7 @@
   .req{font-size:11px; font-weight:900; color:#fff; background:var(--navy); border-radius:99px; padding:0 8px; margin-left:6px; vertical-align:middle;}
   .opt{font-size:11px; font-weight:700; color:var(--text-dim); background:var(--sky); border-radius:99px; padding:0 8px; margin-left:6px; vertical-align:middle;}
   .hint{font-size:12.5px; color:var(--text-dim);}
-  input[type="text"],input[type="date"],select,textarea{width:100%; font-family:inherit; font-size:16px; color:var(--text); background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; min-height:48px;}
+  input[type="text"],input[type="email"],input[type="date"],select,textarea{width:100%; font-family:inherit; font-size:16px; color:var(--text); background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; min-height:48px;}
   textarea{min-height:96px; resize:vertical;}
   input:focus-visible,select:focus-visible,textarea:focus-visible,.opt-card:has(input:focus-visible),button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--blue); outline-offset:2px;}
   .opts{display:flex; flex-direction:column; gap:8px;}
@@ -62,7 +62,7 @@
   .notice b{font-weight:900;}
   .err{font-size:13px; font-weight:700; color:var(--bad-ink); display:none;}
   .q.invalid .err{display:block;}
-  .q.invalid input[type="text"],.q.invalid select,.q.invalid textarea{border-color:var(--bad);}
+  .q.invalid input,.q.invalid select,.q.invalid textarea{border-color:var(--bad);}
   .estimate{background:var(--paper); border:2px solid var(--navy); border-radius:16px; padding:14px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;}
   .estimate .k{font-size:13px; font-weight:700; color:var(--text-dim);}
   .estimate .v{font-size:30px; font-weight:900; color:var(--navy); font-variant-numeric:tabular-nums;}
@@ -72,6 +72,29 @@
   details.terms summary{cursor:pointer; padding:12px 14px; font-weight:700; font-size:14px; color:var(--navy); min-height:48px; display:flex; align-items:center;}
   details.terms .tb{padding:0 14px 14px; font-size:13.5px;}
   details.terms ul{margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:3px;}
+  .stepper{display:flex; align-items:center; gap:10px;}
+  .stepper button{width:52px; height:52px; border-radius:12px; border:1.5px solid var(--navy); background:#fff; color:var(--navy); font-size:24px; font-weight:900; cursor:pointer; font-family:inherit;}
+  .stepper button:disabled{opacity:.35; cursor:default;}
+  .stepper input{width:84px; min-height:52px; text-align:center; font-family:inherit; font-size:22px; font-weight:900; color:var(--navy); border:1.5px solid var(--line); border-radius:12px; -moz-appearance:textfield;}
+  .stepper input::-webkit-inner-spin-button{-webkit-appearance:none;}
+  .stepper span{font-weight:700;}
+  .bill{list-style:none; flex-basis:100%; font-size:14px;}
+  .bill li{display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px dashed var(--line);}
+  .slot{border:1.5px dashed var(--blue); border-radius:12px; padding:12px; background:#fff; display:flex; flex-direction:column; gap:8px;}
+  .slot.invalid{border-color:var(--bad); background:var(--bad-bg);}
+  .slot b{color:var(--navy); font-size:15px;}
+  .slot .pick{display:flex; align-items:center; justify-content:center; min-height:46px; border-radius:10px; background:var(--sky); color:var(--navy); font-weight:900; font-size:14.5px; cursor:pointer; position:relative;}
+  .slot .pick:focus-within{outline:3px solid var(--blue); outline-offset:2px;}
+  .slot .pick input{position:absolute; inset:0; opacity:0; width:100%; cursor:pointer;}
+  .files{list-style:none; display:flex; flex-direction:column; gap:6px;}
+  .files li{display:flex; align-items:center; gap:8px; font-size:13.5px; background:var(--bg); border-radius:8px; padding:4px 4px 4px 10px;}
+  .files .fn{flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.5;}
+  .files small{color:var(--text-dim); white-space:nowrap;}
+  .files button{flex:none; min-width:52px; min-height:40px; border:0; border-radius:8px; background:#fff; color:var(--bad-ink); font-weight:900; font-family:inherit; font-size:13px; cursor:pointer;}
+  .prog{border:2px solid var(--navy); border-radius:14px; padding:14px; background:var(--paper);}
+  .prog .bar{height:14px; border-radius:99px; background:var(--sky); overflow:hidden; margin:8px 0;}
+  .prog .bar i{display:block; height:100%; width:0; background:var(--data);}
+  .prog b{color:var(--navy);}
   .submit{width:100%; border:0; border-radius:14px; background:var(--amber); color:var(--navy-2); font-family:inherit; font-weight:900; font-size:17px; padding:16px 20px; min-height:56px; cursor:pointer; box-shadow:0 8px 20px rgba(245,184,78,.35);}
   .submit:disabled{opacity:.55; cursor:default; box-shadow:none;}
   .done{background:var(--data-bg); border:2px solid var(--data); border-radius:16px; padding:20px 18px; margin-block:20px; color:var(--data-2);}
@@ -92,9 +115,9 @@
 </div></header>
 
 <div class="hero"><div class="wrap">
-  <h1>MIXのご依頼</h1>
-  <p>歌ってみたのボーカルMIX・ボーカルエディット（音程・リズム補正など）をお受けします。</p>
-  <span class="time">入力は1分ほど</span>
+  <h1 id="heroH">MIXのご依頼</h1>
+  <p id="heroP">歌ってみたのボーカルMIX・ボーカルエディット（音程・リズム補正など）をお受けします。</p>
+  <span class="time">入力は1〜2分ほど（＋音源の送信時間）</span>
 </div></div>
 
 <main class="wrap">
@@ -106,12 +129,31 @@
     <div class="q" id="q-kind" data-req>
       <div class="lb" id="lb-kind">依頼の種類<span class="req">必須</span></div>
       <div class="opts" role="radiogroup" aria-labelledby="lb-kind">
-        <label class="opt-card"><input type="radio" name="kind" value="ワンコーラスMIX"><span>ワンコーラスMIX<small>¥3,000／1曲（税込）</small></span></label>
-        <label class="opt-card"><input type="radio" name="kind" value="MIXのみ"><span>MIXのみ<small>¥6,000／1曲（税込）</small></span></label>
-        <label class="opt-card"><input type="radio" name="kind" value="MIX＋MV"><span>MIX＋MV<small>¥6,000＋¥8,000（セット割引はありません）</small></span></label>
+        <label class="opt-card"><input type="radio" name="kind" value="ワンコーラスMIX"><span>ワンコーラスMIX<small>¥3,000 × 歌う人数（税込）</small></span></label>
+        <label class="opt-card"><input type="radio" name="kind" value="MIXのみ"><span>MIXのみ<small>¥6,000 × 歌う人数（税込）</small></span></label>
+        <label class="opt-card"><input type="radio" name="kind" value="MIX＋MV"><span>MIX＋MV<small>¥6,000 × 歌う人数 ＋ ¥8,000（税込）</small></span></label>
         <label class="opt-card"><input type="radio" name="kind" value="MVのみ"><span>MVのみ<small>¥8,000（税込）</small></span></label>
       </div>
       <div class="err">依頼の種類を選んでください</div>
+    </div>
+
+    <div class="q" id="q-people" hidden>
+      <label for="people">歌う人数<span class="req">必須</span></label>
+      <div class="stepper">
+        <button type="button" id="pMinus" aria-label="1人減らす">−</button>
+        <input type="number" id="people" name="people" min="1" max="20" step="1" value="1" inputmode="numeric">
+        <button type="button" id="pPlus" aria-label="1人増やす">＋</button>
+        <span>人</span>
+      </div>
+      <div class="hint">コラボや合唱は、歌う人全員の人数を入れてください（20人まで）。</div>
+      <div class="err">1〜20の数字で入力してください</div>
+    </div>
+
+    <div class="estimate" id="estTop" aria-live="polite">
+      <span class="k">このご依頼の料金（税込）</span>
+      <span class="v num est">—</span>
+      <ul class="bill" id="bill" hidden></ul>
+      <span class="d estNote">依頼の種類を選ぶと表示されます。</span>
     </div>
 
     <div class="q" id="q-song" data-req>
@@ -129,21 +171,36 @@
     </div>
 
     <div class="q" id="q-rush" hidden>
-      <div class="lb" id="lb-rush">3日以内の急ぎ納品を希望しますか？（フルのMIXのみ）<span class="opt">任意</span></div>
+      <div class="lb" id="lb-rush">3日以内の急ぎ納品を希望しますか？（1人で歌うフルのMIXのみ）<span class="opt">任意</span></div>
       <div class="opts" role="radiogroup" aria-labelledby="lb-rush">
         <label class="opt-card"><input type="radio" name="rush" value="希望しない" checked><span>希望しない</span></label>
         <label class="opt-card"><input type="radio" name="rush" value="希望する（＋¥3,000）"><span>希望する<small>＋¥3,000。依頼後のキャンセルはお受けできません</small></span></label>
       </div>
     </div>
-    <div class="notice info">
-      ボーカルとインスト（オケ）のデータは、ご連絡のあとにお送りください（Googleドライブなどのリンクで大丈夫です）。<br>
-      送る前に、無料の<a href="https://rowrowrho.github.io/voice-training-lp/recording_checker/" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:900" data-track="req_checker">録音チェッカー</a>で音割れ・ノイズを確認すると安心です。<br>
-      <b>オケの制作や、耳コピでのカラオケ音源づくりはお受けしていません。</b>
+  </fieldset>
+
+  <fieldset id="fsAudio">
+    <legend>音源</legend>
+    <div class="q" id="q-when">
+      <div class="lb" id="lb-when">音源のデータ<span class="req">必須</span></div>
+      <div class="opts" role="radiogroup" aria-labelledby="lb-when">
+        <label class="opt-card"><input type="radio" name="when" value="now" checked><span>いま、ここで送る</span></label>
+        <label class="opt-card"><input type="radio" name="when" value="later"><span>あとで送る<small>録音がまだの方はこちら。受付のメールに、送るためのリンクが届きます</small></span></label>
+      </div>
+    </div>
+    <div id="upBox" style="display:flex;flex-direction:column;gap:12px">
+      <div class="notice info">
+        <b>1人・1パートごとに、1つのファイル</b>に分けてください（メイン、ハモリなど）。<br>
+        送る前に、無料の<a href="https://rowrowrho.github.io/voice-training-lp/recording_checker/" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:900" data-track="req_checker">録音チェッカー</a>で音割れ・ノイズを確認すると安心です。<br>
+        <b>オケの制作や、耳コピでのカラオケ音源づくりはお受けしていません。</b>
+      </div>
+      <div id="slots" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="hint">WAV・MP3・M4A・AAC・FLAC・AIFF・OGG・ZIP／1ファイル500MBまで。ファイルが大きいので、Wi-Fiでの送信がおすすめです。</div>
     </div>
   </fieldset>
 
-  <fieldset>
-    <legend>音源と仕上がり</legend>
+  <fieldset id="fsRef">
+    <legend>仕上がりのイメージ</legend>
     <div class="q">
       <label for="ref">参考にする作品のURL<span class="opt">任意</span></label>
       <input type="text" id="ref" name="ref" maxlength="300" inputmode="url" placeholder="https://...">
@@ -151,7 +208,7 @@
     </div>
   </fieldset>
 
-  <fieldset>
+  <fieldset id="fsContact">
     <legend>ご連絡先</legend>
     <div class="q" id="q-name" data-req>
       <label for="name">活動名<span class="req">必須</span></label>
@@ -160,9 +217,14 @@
       <div class="err">活動名を入力してください</div>
     </div>
     <div class="q" id="q-contact" data-req>
-      <label for="contact">連絡先（XのIDかメールアドレス）<span class="req">必須</span></label>
-      <input type="text" id="contact" name="contact" maxlength="120" placeholder="例）@xxxxx / xxxx@example.com" autocomplete="off">
-      <div class="err">連絡先を入力してください</div>
+      <label for="contact">メールアドレス<span class="req">必須</span></label>
+      <input type="email" id="contact" name="contact" maxlength="120" placeholder="例）xxxx@example.com" autocomplete="email" inputmode="email">
+      <div class="hint">お受けできるかどうかを、このアドレスにお送りします。</div>
+      <div class="err">メールアドレスを正しく入力してください</div>
+    </div>
+    <div class="q">
+      <label for="xid">XのID<span class="opt">任意</span></label>
+      <input type="text" id="xid" name="xid" maxlength="60" placeholder="例）@xxxxx" autocomplete="off">
     </div>
     <div class="q">
       <div class="lb" id="lb-credit">MIXした作品として、紹介してもよいですか？<span class="opt">任意</span></div>
@@ -184,24 +246,24 @@
         <option>その他</option>
       </select>
     </div>
-    <div class="q">
+    <div class="q" id="q-memo">
       <label for="memo">そのほか、伝えたいこと<span class="opt">任意</span></label>
       <textarea id="memo" name="memo" maxlength="800"></textarea>
     </div>
   </fieldset>
 
-  <div class="estimate" aria-live="polite">
-    <span class="k">料金の目安（税込）</span>
-    <span class="v num" id="est">—</span>
-    <span class="d" id="estNote">依頼の種類を選ぶと表示されます。</span>
+  <div class="estimate" id="estBottom">
+    <span class="k">料金（税込）</span>
+    <span class="v num est">—</span>
+    <span class="d estNote">依頼の種類を選ぶと表示されます。</span>
   </div>
 
   <details class="terms">
     <summary>料金・支払い・キャンセルの条件</summary>
     <div class="tb"><ul>
-      <li>MIX（ボーカルMIX・ボーカルエディット）：¥6,000／1曲</li>
-      <li>ワンコーラスMIX：¥3,000／1曲</li>
-      <li>急ぎ対応（3日以内・フルのMIXのみ）：＋¥3,000</li>
+      <li>MIX（ボーカルMIX・ボーカルエディット）：1曲 ¥6,000 × 歌う人数</li>
+      <li>ワンコーラスMIX：1曲 ¥3,000 × 歌う人数</li>
+      <li>急ぎ対応（3日以内・1人で歌うフルのMIXのみ）：＋¥3,000</li>
       <li>MV制作：¥8,000（1週間ほど余裕をもってご依頼ください）</li>
       <li>支払いは納品後。PayPay、または銀行振込（振込手数料はご依頼者様のご負担）</li>
       <li>キャンセル：依頼から3日以内は無料、それ以降は依頼料の50%、納品後は100%</li>
@@ -209,10 +271,15 @@
       <li>修正は回数の上限なく対応します</li>
     </ul></div>
   </details>
-  <p class="hint" style="text-align:center">送信すると、上の条件（キャンセル・支払いなど）に同意したものとします。</p>
+  <p class="hint" id="agree" style="text-align:center">送信すると、上の条件（キャンセル・支払いなど）に同意したものとします。</p>
 
   <div class="hp" aria-hidden="true"><label>空欄のままにしてください<input type="text" id="hp" tabindex="-1" autocomplete="off"></label></div>
 
+  <div class="prog" id="prog" hidden aria-live="polite">
+    <b id="progT">音源を送っています…</b>
+    <div class="bar"><i id="progB"></i></div>
+    <div class="hint" id="progN">終わるまで、この画面を閉じないでください。</div>
+  </div>
   <button type="submit" class="submit" id="go">この内容で依頼する</button>
   <div class="notice bad" id="sendErr" hidden role="alert"></div>
 </form>
@@ -220,11 +287,6 @@
 <section class="done" id="done" hidden aria-live="polite" tabindex="-1">
   <h2 id="doneH">送信しました</h2>
   <p id="doneP"></p>
-  <div id="fallback" hidden>
-    <textarea class="copybox" id="copybox" readonly></textarea>
-    <button type="button" class="btn2" id="copyBtn">内容をコピー</button>
-    <a class="btn2" id="openForm" target="_blank" rel="noopener" style="margin-left:6px">フォームを開く</a>
-  </div>
   <a class="btn2" href="../" data-track="req_done_back" style="margin-top:14px">LPにもどる</a>
 </section>
 </main>
@@ -236,12 +298,9 @@
   'use strict';
   /* ===== 設定 =====
      送信先: 回答をまとめるスプレッドシート用のウェブアプリURL（Apps Scriptで公開したもの）。
-     ENDPOINT が空のあいだは「内容をコピーして、フォームに貼る」画面になります。 */
-  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxM8iiuUSdfGseBU8NW2V8dX6jmaKylu4olwg60P-jUvMWyiLL1gTdHM8nldlH-PrUmVQ/exec';
-  const FORM_ID = 'mix';
-  const OLD_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScDBnkhKNUxxVmrZOpWXMTe_Q-75dTuoWCIFhULGhQDI18SsQ/viewform?usp=header';
-  const REPLY_TEXT = '内容を確認して、こちらからご連絡します。';
-
+     受け取る側のコードは、Apps Script の「MIX.gs」です。 */
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxM8iiuUSdfGseBU8NW2V8dX6jmaKylu4olwg60P-jUvMWyiLL1gTdHM8nldlH-PrUmVQ/exec?mix=1';
+  const X_NAME = 'X（@row_row_rho）';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const track = (name, p) => { try { if (typeof gtag === 'function') gtag('event', name, p || {}); } catch (e) {} };
@@ -254,22 +313,97 @@
   let started = false;
   $('#f').addEventListener('input', () => { if (!started) { started = true; track('mix_request_start'); } }, { once: false });
 
-  // ---- 料金の目安 ----
-  const PRICE = { 'MIXのみ': 6000, 'ワンコーラスMIX': 3000, 'MIX＋MV': 14000, 'MVのみ': 8000 };
+  // ---- 料金（変えるときは MIX.gs の perSinger なども同じにする） ----
+  const PER = { 'MIXのみ': 6000, 'ワンコーラスMIX': 3000, 'MIX＋MV': 6000, 'MVのみ': 0 };
+  const MV_PRICE = 8000, RUSH_PRICE = 3000, MAX_PEOPLE = 20;
+  const yen = (n) => '¥' + n.toLocaleString('ja-JP');
+  const ADD_ID = (new URLSearchParams(location.search).get('add') || '').trim();
+  function people() { const n = Number($('#people').value); return Number.isInteger(n) && n >= 1 && n <= MAX_PEOPLE ? n : 0; }
+  function price() {
+    const kind = val('kind'), n = people(), lines = [];
+    if (!kind || (PER[kind] && !n)) return null;
+    if (PER[kind]) lines.push([(kind === 'ワンコーラスMIX' ? 'ワンコーラスMIX ' : 'MIX ') + yen(PER[kind]) + ' × ' + n + '人', PER[kind] * n]);
+    if (kind.includes('MV')) lines.push(['MV制作', MV_PRICE]);
+    if (val('rush').startsWith('希望する')) lines.push(['急ぎ対応', RUSH_PRICE]);
+    return { lines, total: lines.reduce((s, l) => s + l[1], 0) };
+  }
   function update() {
-    const kind = val('kind');
-    // 急ぎはMIXのみ
-    $('#q-rush').hidden = kind !== 'MIXのみ';
-    if (kind !== 'MIXのみ') { const r = $('[name="rush"][value="希望しない"]'); if (r) r.checked = true; }
-    // 見積
-    const rush = val('rush').startsWith('希望する');
-    if (!kind) { $('#est').innerHTML = '—'; $('#estNote').textContent = '依頼の種類を選ぶと表示されます。'; return; }
-    const total = PRICE[kind] + (rush ? 3000 : 0);
-    $('#est').innerHTML = '¥' + total.toLocaleString('ja-JP') + '<small>（税込）</small>';
-    $('#estNote').textContent = kind === 'MIX＋MV' ? 'MIX ¥6,000 ＋ MV ¥8,000。セット割引はありません。'
-      : rush ? 'MIX ¥6,000 ＋ 急ぎ ¥3,000。' : kind === 'ワンコーラスMIX' ? 'ワンコーラス分のMIXです。' : '1曲あたりの料金です。';
+    const kind = val('kind'), n = people();
+    $('#q-people').hidden = !kind || kind === 'MVのみ';
+    $('#pMinus').disabled = n === 1; $('#pPlus').disabled = n === MAX_PEOPLE;
+    // 急ぎは、1人で歌うフルのMIXのみ
+    const canRush = kind === 'MIXのみ' && n === 1;
+    $('#q-rush').hidden = !canRush;
+    if (!canRush) $('[name="rush"][value="希望しない"]').checked = true;
+    const p = price();
+    $$('.est').forEach((x) => { x.innerHTML = p ? yen(p.total) + '<small>（税込）</small>' : '—'; });
+    $$('.estNote').forEach((x) => { x.textContent = p ? '1曲あたりの料金です。お支払いは納品後です。' : kind ? '歌う人数を入れると表示されます。' : '依頼の種類を選ぶと表示されます。'; });
+    $('#bill').hidden = !p;
+    $('#bill').innerHTML = p ? p.lines.map((l) => `<li><span>${l[0]}</span><b>${yen(l[1])}</b></li>`).join('') : '';
+    renderSlots();
+  }
+
+  // ---- 音源をえらぶ ----
+  const EXT = /\.(wav|wave|mp3|m4a|aac|flac|aif|aiff|ogg|zip)$/i, MAX_FILE = 500 * 1024 * 1024, MAX_FILES = 80;
+  const picked = {};                               // { 枠の名前: [File, ...] }
+  const mb = (n) => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + 'KB' : (n / 1048576).toFixed(1) + 'MB';
+  let addPeople = 0;
+  function slotDefs() {
+    if (ADD_ID) {
+      const a = [];
+      for (let i = 1; i <= addPeople; i++) a.push({ key: i + '人目', label: addPeople === 1 ? '歌（メイン・ハモリなど）' : i + '人目の歌' });
+      return a.concat([{ key: 'オケ', label: 'オケ（インスト）' }, { key: 'その他', label: 'その他' }]);
+    }
+    const kind = val('kind'), n = people();
+    if (!kind) return [];
+    if (kind === 'MVのみ') return [{ key: '完成音源', label: 'MVに使う音源', need: true }];
+    const a = [];
+    for (let i = 1; i <= n; i++) a.push({ key: i + '人目', label: n === 1 ? '歌（メイン・ハモリなど、全部）' : i + '人目の歌（メイン・ハモリなど、全部）', need: true });
+    return a.concat([{ key: 'オケ', label: 'オケ（インスト）', need: true }]);
+  }
+  let slotSig = '';
+  function renderSlots(force) {
+    const later = !ADD_ID && val('when') === 'later';
+    $('#upBox').style.display = later ? 'none' : 'flex';
+    const defs = slotDefs(), sig = defs.map((d) => d.key + d.label).join('|');
+    if (sig === slotSig && !force) return;
+    slotSig = sig;
+    const box = $('#slots'); box.textContent = '';
+    if (!defs.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = '上で「依頼の種類」を選ぶと、ここに音源を入れる場所が出ます。'; box.append(h); return; }
+    defs.forEach((d) => {
+      const el = document.createElement('div'); el.className = 'slot'; el.dataset.key = d.key;
+      const b = document.createElement('b'); b.textContent = d.label;
+      const ul = document.createElement('ul'); ul.className = 'files';
+      (picked[d.key] || []).forEach((f, i) => {
+        const li = document.createElement('li'), n = document.createElement('span'), s = document.createElement('small'), x = document.createElement('button');
+        n.className = 'fn'; n.textContent = f.name; s.textContent = mb(f.size);
+        x.type = 'button'; x.textContent = '消す'; x.setAttribute('aria-label', f.name + 'を消す');
+        x.addEventListener('click', () => { picked[d.key].splice(i, 1); renderSlots(true); });
+        li.append(n, s, x); ul.append(li);
+      });
+      const lb = document.createElement('label'); lb.className = 'pick';
+      lb.append((picked[d.key] || []).length ? '＋ ファイルを追加' : 'ファイルをえらぶ（複数OK）');
+      const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true;
+      inp.accept = 'audio/*,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff,.ogg,.zip'; inp.setAttribute('aria-label', d.label + 'のファイルをえらぶ');
+      const er = document.createElement('div'); er.className = 'err'; er.setAttribute('role', 'alert');
+      inp.addEventListener('change', () => {
+        const bad = [];
+        [...inp.files].forEach((f) => {
+          if (!EXT.test(f.name)) bad.push(f.name + '：この形式は送れません');
+          else if (!f.size) bad.push(f.name + '：中身が空です');
+          else if (f.size > MAX_FILE) bad.push(f.name + '：500MBをこえています');
+          else if (!(picked[d.key] || []).some((g) => g.name === f.name && g.size === f.size)) (picked[d.key] = picked[d.key] || []).push(f);
+        });
+        renderSlots(true);
+        if (bad.length) { const e2 = $(`.slot[data-key="${d.key}"] .err`); e2.textContent = bad.join('／'); e2.style.display = 'block'; }
+      });
+      lb.append(inp); el.append(b, ul, lb, er); box.append(el);
+    });
   }
   $('#f').addEventListener('change', update);
+  $('#people').addEventListener('input', update);
+  const bump = (d) => { $('#people').value = Math.min(MAX_PEOPLE, Math.max(1, (people() || 1) + d)); $('#q-people').classList.remove('invalid'); update(); };
+  $('#pMinus').addEventListener('click', () => bump(-1)); $('#pPlus').addEventListener('click', () => bump(1));
   $('#dateTbd').addEventListener('change', (e) => { if (e.target.checked) $('#date').value = ''; });
   $('#date').addEventListener('input', () => { if ($('#date').value) $('#dateTbd').checked = false; });
   update();
@@ -285,90 +419,154 @@
   }
 
   // ---- 入力チェック ----
+  const MAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+  const mark = (el, bad) => { el.classList.toggle('invalid', bad); return bad ? el : null; };
   function validate() {
-    let first = null;
-    $$('.q[data-req]').forEach((q) => {
-      let ok = true;
-      const radios = $$('input[type="radio"]', q), box = $('input[type="checkbox"]', q), text = $('input[type="text"]', q);
-      if (radios.length) ok = radios.some((r) => r.checked);
-      else if (box) ok = box.checked;
-      else if (text) ok = q.id === 'q-song' ? /^https?:\/\/\S+/i.test(text.value.trim()) : text.value.trim() !== '';
-      q.classList.toggle('invalid', !ok);
-      if (!ok && !first) first = q;
-    });
+    const bad = [];
+    if (!ADD_ID) {
+      bad.push(mark($('#q-kind'), !val('kind')));
+      bad.push(mark($('#q-people'), !$('#q-people').hidden && !people()));
+      bad.push(mark($('#q-song'), !/^https?:\/\/\S+/i.test($('#song').value.trim())));
+    }
+    if (ADD_ID || val('when') === 'now') {
+      slotDefs().forEach((d) => {
+        const el = $(`.slot[data-key="${d.key}"]`), ng = !!d.need && !(picked[d.key] || []).length;
+        bad.push(mark(el, ng));
+        if (ng) { const e = $('.err', el); e.textContent = 'ファイルをえらんでください'; e.style.display = 'block'; }
+      });
+    }
+    if (!ADD_ID) {
+      bad.push(mark($('#q-name'), !$('#name').value.trim()));
+      bad.push(mark($('#q-contact'), !MAIL_RE.test($('#contact').value.trim())));
+    }
+    const first = bad.find(Boolean);
     if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return !first;
   }
-  $('#f').addEventListener('input', (e) => { const q = e.target.closest('.q'); if (q) q.classList.remove('invalid'); });
-  $('#f').addEventListener('change', (e) => { const q = e.target.closest('.q'); if (q) q.classList.remove('invalid'); });
+  ['input', 'change'].forEach((ev) => $('#f').addEventListener(ev, (e) => { const q = e.target.closest('.q'); if (q) q.classList.remove('invalid'); }));
 
-  // ---- 送る内容 ----
+  // ---- 送る ----
+  const CHUNK = 5 * 1024 * 1024;                   // 256KBの倍数にする
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function call(act, data) {
+    const res = await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(Object.assign({ act }, data)) });
+    const j = await res.json();
+    if (!j.ok) { const e = new Error(j.error || 'ng'); e.code = j.error || 'ng'; throw e; }
+    return j;
+  }
+  // 通信のエラーだけ、少し待ってやり直す（内容のエラーはすぐ止める）
+  const FATAL = /^(bad_|too_|limit_|closed|expired|not_found)/;
+  async function retry(fn, times = 4) {
+    for (let i = 0; ; i++) {
+      try { return await fn(i); } catch (e) { if (i >= times - 1 || FATAL.test(e.code || '')) throw e; await sleep(1500 * (i + 1)); }
+    }
+  }
+  const b64 = (blob) => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => { const e = new Error('read'); e.code = 'bad_read'; ng(e); }; r.readAsDataURL(blob); });
+  const finished = new Set();                      // やり直しのとき、送り終わったファイルは飛ばす
+  let reqId = ADD_ID, busy = false;
+  window.addEventListener('beforeunload', (e) => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+  function filesToSend() {
+    const a = [];
+    slotDefs().forEach((d) => (picked[d.key] || []).forEach((f) => a.push({ part: d.key, f })));
+    return a;
+  }
+  async function uploadAll(list) {
+    const all = list.reduce((s, x) => s + x.f.size, 0);
+    let sent = list.filter((x) => finished.has(x.f)).reduce((s, x) => s + x.f.size, 0);
+    const show = (i, cur) => {
+      const pc = Math.min(100, Math.floor((sent + cur) / all * 100));
+      $('#progB').style.width = pc + '%';
+      $('#progT').textContent = `音源を送っています… ${pc}%（${i + 1}／${list.length}個目）`;
+    };
+    $('#prog').hidden = false; $('#prog').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    for (let i = 0; i < list.length; i++) {
+      const { part, f } = list[i];
+      if (finished.has(f)) continue;
+      show(i, 0);
+      const { up } = await retry(() => call('open', { id: reqId, part, name: f.name, size: f.size }));
+      let off = 0, done = false;
+      while (!done) {
+        const r = await retry(async (n) => {
+          if (n) { const s = await call('status', { up }); if (s.done || s.next !== off) return s; }  // 途中まで届いていたら、そこから続ける
+          return call('chunk', { up, off, data: await b64(f.slice(off, off + CHUNK)) });
+        });
+        done = r.done; if (!done) off = r.next;
+        show(i, done ? f.size : off);
+      }
+      finished.add(f); sent += f.size;
+    }
+    $('#progT').textContent = '音源を送り終わりました。仕上げ中…';
+  }
+
   function collect() {
-    const date = $('#dateTbd').checked ? '指定なし' : $('#date').value;
     return {
-      kind: val('kind'), song: $('#song').value.trim(),
-      date, rush: val('rush'), ref: $('#ref').value.trim(),
-      name: $('#name').value.trim(), contact: $('#contact').value.trim(),
+      kind: val('kind'), people: people(), song: $('#song').value.trim(),
+      date: $('#dateTbd').checked ? '指定なし' : $('#date').value, rush: val('rush'), ref: $('#ref').value.trim(),
+      name: $('#name').value.trim(), contact: $('#contact').value.trim(), xid: $('#xid').value.trim(),
       credit: val('credit'), how: $('#how').value, memo: $('#memo').value.trim(), source: source()
     };
   }
-  function summary(d) {
-    const L = [];
-    const add = (k, v) => { if (v) L.push('【' + k + '】' + v); };
-    add('依頼の種類', d.kind); add('原曲のリンク', d.song);
-    add('納品希望日', d.date); add('急ぎ納品', d.rush && d.rush !== '希望しない' ? d.rush : '');
-    add('参考にする作品', d.ref); add('活動名', d.name); add('連絡先', d.contact);
-    add('MIXした作品としての紹介', d.credit); add('知った場所', d.how); add('そのほか', d.memo);
-    add('流入元', d.source);
-    return L.join('\n');
+  function errText(code) {
+    if (code === 'closed' || code === 'not_found') return 'このリンクからは音源を送れません。届いたメールに返信して連絡してください。';
+    if (code === 'expired') return '時間がたったため、送信が途切れました。もう一度ボタンを押すと、最初から送り直します。';
+    if (code === 'limit_day') return '今日の受付の上限に達しました。' + X_NAME + 'のメッセージか、明日もう一度お願いします。';
+    if (code === 'bad_read') return 'ファイルを読めませんでした。ファイルをえらび直して、もう一度押してください。';
+    return '送信できませんでした。通信を確かめて、もう一度押してください（送り終わった音源は、そのまま残っています）。うまくいかないときは、' + X_NAME + 'のメッセージで連絡してください。';
   }
-
-  function showDone(fallbackText) {
-    $('#f').hidden = true;
-    const done = $('#done'); done.hidden = false;
-    if (fallbackText) {
-      $('#doneH').textContent = '依頼内容をまとめました';
-      $('#doneP').textContent = '内容をコピーして、フォームの「そのほか」の欄に貼って送信してください。';
-      $('#copybox').value = fallbackText; $('#openForm').href = OLD_FORM_URL; $('#fallback').hidden = false;
-    } else {
-      $('#doneH').textContent = '送信しました';
-      $('#doneP').textContent = REPLY_TEXT;
-    }
-    done.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  function showDone(h, p) {
+    $('#f').hidden = true; $('#done').hidden = false;
+    $('#doneH').textContent = h; $('#doneP').textContent = p;
+    $('#done').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
-  $('#copyBtn').addEventListener('click', async () => {
-    const box = $('#copybox'); box.select();
-    try { await navigator.clipboard.writeText(box.value); $('#copyBtn').textContent = 'コピーしました'; }
-    catch (e) { document.execCommand && document.execCommand('copy'); $('#copyBtn').textContent = 'コピーしました'; }
-  });
 
   $('#f').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     $('#sendErr').hidden = true;
-    if ($('#hp').value) return;                    // 自動入力ボットは何も起きないように終わる
-    if (!validate()) return;
+    if (busy || $('#hp').value || !validate()) return;
+    const list = ADD_ID || val('when') === 'now' ? filesToSend() : [];
+    const stop = (m) => { $('#sendErr').hidden = false; $('#sendErr').textContent = m; };
+    if (ADD_ID && !list.length) return stop('送るファイルをえらんでください。');
+    if (list.length > MAX_FILES) return stop('ファイルは' + MAX_FILES + '個までです。ZIPにまとめるか、数を減らしてください。');
 
-    const d = collect();
-    track('mix_request_submit', { kind: d.kind, rush: d.rush && d.rush !== '希望しない' ? 'yes' : 'no' });
-
-    if (!ENDPOINT) { showDone(summary(d)); return; }
-
-    const btn = $('#go'); btn.disabled = true; btn.textContent = '送信しています…';
-    const fd = new URLSearchParams();
-    Object.keys(d).forEach((k) => fd.append(k, d[k] || ''));
-    fd.append('summary', summary(d)); fd.append('form', FORM_ID);
+    const btn = $('#go'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = '送信しています…'; busy = true;
+    // 送信中に内容が変わらないように止める
+    const locks = $$('#f fieldset'); const d = collect(); locks.forEach((x) => { x.disabled = true; });
     try {
-      await fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body: fd });
-      showDone('');
+      if (!reqId) reqId = (await call('start', { name: d.name })).id;
+      if (list.length) await uploadAll(list);
+      if (ADD_ID) {
+        await call('added', { id: ADD_ID, memo: $('#memo').value.trim() });
+        track('mix_add_files'); busy = false;
+        showDone('音源を送りました', 'ありがとうございます。確認して作業を進めます。');
+      } else {
+        const r = await retry(() => call('submit', { id: reqId, data: d }), 3);   // 同じIDなので、二重にはならない
+        track('mix_request_submit', { kind: d.kind, people: d.people, rush: d.rush.startsWith('希望する') ? 'yes' : 'no', files: list.length });
+        busy = false;
+        showDone('ご依頼を送信しました', `料金は ${yen(r.total)}（税込）です。確認のメールをお送りしました。お受けできるかどうかを、あらためてメールでご連絡します。`);
+      }
     } catch (e) {
-      btn.disabled = false; btn.textContent = 'この内容で依頼する';
-      const err = $('#sendErr');
-      err.hidden = false;
-      err.textContent = '送信できませんでした。通信を確かめて、もう一度押してください。うまくいかないときは、X（@row_row_rho）のメッセージで連絡してください。';
-      track('mix_request_error');
+      busy = false; btn.disabled = false; btn.textContent = label; locks.forEach((x) => { x.disabled = false; });
+      $('#prog').hidden = true;
+      if (e.code === 'expired' && !ADD_ID) { reqId = ''; finished.clear(); }
+      stop(errText(e.code)); track('mix_request_error', { code: e.code || 'network' });
     }
   });
+
+  // ---- 音源の追加・差し替えページ（メールのリンク ?add=… から来たとき） ----
+  if (ADD_ID) {
+    document.title = '音源の追加｜RHO MIX';
+    $('#heroH').textContent = '音源の追加・差し替え'; $('#heroP').textContent = '送りたいファイルだけ、えらんでください。'; $('.hero .time').hidden = true;
+    $$('#f fieldset').forEach((x) => { x.hidden = x.id !== 'fsAudio'; });
+    ['#q-when', '#estBottom', 'details.terms', '#agree'].forEach((s) => { $(s).hidden = true; });
+    $('#fsAudio').append($('#q-memo')); $('#go').textContent = '音源を送る'; $('#go').disabled = true;
+    $('#memo').placeholder = '例）2番のハモリを録り直しました';
+    call('addinfo', { id: ADD_ID }).then((r) => {
+      addPeople = r.people; $('#heroP').textContent = r.name + ' さんのご依頼です。送りたいファイルだけ、えらんでください。';
+      $('#go').disabled = false; renderSlots(true);
+    }).catch((e) => { $('#fsAudio').hidden = true; $('#go').hidden = true; $('#sendErr').hidden = false; $('#sendErr').textContent = errText(e.code); });
+  }
 })();
 </script>
 </body>
